@@ -15,3 +15,13 @@
   use the same microsecond clock times.
 * `hn_load_model()`, `hn_download_model()` load the models and weights;
   `py_harnet()` runs `harnet()` in a separate R process.
+* Python requirements are unpinned so `uv` installs the newest versions the
+  platform supports; on Intel Macs (by the architecture of R)
+  `torch>=2.2,<2.3`, `numpy<2` and Python `<3.13` are requested.  Each can be
+  overridden with `options(harnet.torch = )` etc. or `HARNET_TORCH` etc.
+* Lower memory use for long recordings: `data.frame` columns are passed to
+  Python without copying, CSVs are read in chunks, processing is done in
+  place, windows are found by binary search, and `batch_size` defaults to
+  128.
+* Licensed under the University of Oxford Academic Use Licence, as
+  `ssl-wearables` is.

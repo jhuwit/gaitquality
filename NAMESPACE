@@ -3,6 +3,8 @@
 S3method(print,harnet_result)
 export(harnet)
 export(harnet_check)
+export(harnet_python_packages)
+export(harnet_python_version)
 export(harnet_versions)
 export(have_harnet)
 export(hn_download_model)

@@ -292,20 +292,29 @@ test_that("py_harnet runs harnet in a child process", {
   expect_false(harnet_args$verbose)
 })
 
-test_that("python requirements are platform specific", {
-  base = c("actipy==3.8.3", "torch", "numpy", "pandas", "scipy")
-  expect_equal(harnet:::harnet_python_packages("unix", "Linux", "x86_64"),
-               base)
+test_that("python requirements depend on the platform", {
+  expect_equal(harnet:::harnet_platform("Darwin", "x86_64"), "intel_mac")
+  expect_equal(harnet:::harnet_platform("Darwin", "aarch64"), "arm_mac")
+  expect_equal(harnet:::harnet_platform("Linux", "x86_64"),
+               if (.Platform$OS.type == "windows") "windows" else "linux")
+  latest = c("actipy>=3.8.3", "torch", "numpy", "pandas", "scipy")
+  expect_equal(harnet_python_packages("arm_mac"), latest)
+  expect_equal(harnet_python_packages("linux"), latest)
+  expect_equal(harnet_python_packages("windows"), latest)
   expect_equal(
-    harnet:::harnet_python_packages("windows", "Windows", "x86-64"),
-    c("actipy==3.8.3", "torch==2.8.0", "numpy", "pandas", "scipy")
+    harnet_python_packages("intel_mac"),
+    c("actipy>=3.8.3", "torch>=2.2,<2.3", "numpy<2", "pandas", "scipy")
   )
-  expect_equal(
-    harnet:::harnet_python_packages("unix", "Darwin", "x86_64"),
-    c("actipy==3.8.3", "torch", "numpy<2", "pandas", "scipy")
-  )
-  expect_equal(harnet:::harnet_python_packages("unix", "Darwin", "arm64"),
-               base)
+  expect_equal(harnet_python_version("arm_mac"), ">=3.10")
+  expect_equal(harnet_python_version("intel_mac"), ">=3.10,<3.13")
+})
+
+test_that("python requirements can be overridden", {
+  withr::local_options(harnet.torch = "torch==2.8.0")
+  withr::local_envvar(HARNET_PYTHON_VERSION = "3.11", HARNET_NUMPY = "")
+  expect_equal(harnet_python_packages("windows")[2], "torch==2.8.0")
+  expect_equal(harnet_python_packages("intel_mac")[3], "numpy<2")
+  expect_equal(harnet_python_version("intel_mac"), "3.11")
 })
 
 test_that(".onLoad declares the Python dependency", {
@@ -319,5 +328,5 @@ test_that(".onLoad declares the Python dependency", {
   )
   harnet:::.onLoad(tempdir(), "harnet")
   expect_equal(captured$packages, harnet:::harnet_python_packages())
-  expect_equal(captured$python_version, ">=3.10")
+  expect_equal(captured$python_version, harnet_python_version())
 })

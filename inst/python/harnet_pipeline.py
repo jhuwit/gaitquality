@@ -56,8 +56,8 @@ def file_type(filepath: str) -> str:
 OPTIONAL_COLUMNS = ("temperature",)
 
 
-def _standardise(data: pd.DataFrame, use_temperature: bool = True
-                 ) -> pd.DataFrame:
+def _standardise(data: pd.DataFrame, use_temperature: bool = True,
+                 copy: bool = False) -> pd.DataFrame:
     """
     DatetimeIndex of naive clock times named 'time', float32 x, y, z, and
     'temperature' if present and ``use_temperature``. actipy's gravity
@@ -91,9 +91,13 @@ def _standardise(data: pd.DataFrame, use_temperature: bool = True
     cols = ["x", "y", "z"]
     if use_temperature:
         cols += [c for c in OPTIONAL_COLUMNS if c in data.columns]
+    # copy=True for data that belong to the caller, since processing is
+    # done in place
     out = pd.DataFrame(
-        {c: data[c].to_numpy(dtype=np.float32) for c in cols},
+        {c: np.array(data[c].to_numpy(), dtype=np.float32, copy=copy)
+         for c in cols},
         index=pd.DatetimeIndex(index, name="time"),
+        copy=False,
     )
     return out
 
@@ -128,25 +132,11 @@ def read_table(
             tcol, xcol, ycol, zcol = [
                 s.strip() for s in str(csv_txyz).split(",")
             ]
-        header = pd.read_csv(
-            filepath, nrows=0, skiprows=csv_start_row
-        ).columns.tolist()
-        extra = [c for c in header
-                 if use_temperature and str(c).lower() in OPTIONAL_COLUMNS]
-        dtype = {c: "float64" for c in [xcol, ycol, zcol] + extra}
-        dtype[tcol] = "string"
-        data = pd.read_csv(
-            filepath,
-            usecols=[tcol, xcol, ycol, zcol] + extra,
-            skiprows=csv_start_row,
-            dtype=dtype,
+        return read_csv_chunked(
+            filepath, tcol, xcol, ycol, zcol,
+            csv_start_row=csv_start_row, csv_date_format=csv_date_format,
+            use_temperature=use_temperature,
         )
-        time = pd.to_datetime(data[tcol], format=csv_date_format)
-        cols = {"x": data[xcol].to_numpy(), "y": data[ycol].to_numpy(),
-                "z": data[zcol].to_numpy()}
-        for c in extra:
-            cols[str(c).lower()] = data[c].to_numpy()
-        data = pd.DataFrame(cols, index=pd.DatetimeIndex(time))
     elif ftype in (".pkl", ".pickle"):
         data = pd.read_pickle(filepath)
     elif ftype == ".parquet":
@@ -154,6 +144,78 @@ def read_table(
     else:
         raise ValueError(f"Unknown table format: {ftype}")
     return _standardise(data, use_temperature=use_temperature)
+
+
+CSV_CHUNK_ROWS = 2_000_000
+
+
+def _guess_date_format(value: str) -> Optional[str]:
+    try:
+        from pandas.tseries.api import guess_datetime_format
+    except ImportError:  # pandas < 2.2
+        from pandas.core.tools.datetimes import guess_datetime_format
+    return guess_datetime_format(str(value))
+
+
+def _time_to_ns(time: pd.Series, date_format: Optional[str]) -> np.ndarray:
+    parsed = pd.to_datetime(time, format=date_format)
+    if getattr(parsed.dt, "tz", None) is not None:
+        parsed = parsed.dt.tz_localize(None)
+    return parsed.to_numpy().astype("datetime64[ns]").view("int64")
+
+
+def read_csv_chunked(
+    filepath: str,
+    tcol: str, xcol: str, ycol: str, zcol: str,
+    csv_start_row: int = 0,
+    csv_date_format: Optional[str] = None,
+    use_temperature: bool = True,
+    chunk_rows: int = CSV_CHUNK_ROWS,
+) -> pd.DataFrame:
+    """
+    Read a CSV in chunks so that the time column is never held in memory
+    as text for the whole recording; only the parsed int64 times and
+    float32 values are kept.  The date format is guessed once, from the
+    first time stamp, so every chunk is parsed the same way.
+    """
+    header = pd.read_csv(
+        filepath, nrows=0, skiprows=csv_start_row
+    ).columns.tolist()
+    extra = [c for c in header
+             if use_temperature and str(c).lower() in OPTIONAL_COLUMNS]
+    value_cols = [xcol, ycol, zcol] + extra
+    names = ["x", "y", "z"] + [str(c).lower() for c in extra]
+    dtype = {c: "float64" for c in value_cols}
+    dtype[tcol] = str
+    reader = pd.read_csv(
+        filepath,
+        usecols=[tcol] + value_cols,
+        skiprows=csv_start_row,
+        dtype=dtype,
+        chunksize=int(chunk_rows),
+    )
+    times, values = [], {nm: [] for nm in names}
+    date_format = csv_date_format
+    for chunk in reader:
+        if len(chunk) == 0:
+            continue
+        if date_format is None:
+            date_format = _guess_date_format(chunk[tcol].iloc[0])
+            if date_format is None:
+                date_format = "ISO8601"
+        times.append(_time_to_ns(chunk[tcol], date_format))
+        for col, nm in zip(value_cols, names):
+            values[nm].append(chunk[col].to_numpy(dtype=np.float32))
+        del chunk
+    if times:
+        ns = np.concatenate(times)
+        cols = {nm: np.concatenate(v) for nm, v in values.items()}
+    else:
+        ns = np.empty(0, dtype="int64")
+        cols = {nm: np.empty(0, dtype=np.float32) for nm in names}
+    del times, values
+    index = pd.DatetimeIndex(ns.view("datetime64[ns]"), name="time")
+    return pd.DataFrame(cols, index=index, copy=False)
 
 
 def from_arrays(time_us: Any, x: Any, y: Any, z: Any,
@@ -166,16 +228,20 @@ def from_arrays(time_us: Any, x: Any, y: Any, z: Any,
     doubles. CSVs written by R carry the same microseconds as text, so both
     routes give identical time stamps.
     """
-    t = np.rint(np.asarray(time_us, dtype=np.float64)).astype("int64")
-    index = pd.DatetimeIndex(t.astype("datetime64[us]").astype("datetime64[ns]"))
+    t = np.asarray(time_us, dtype=np.float64)  # a view of R's memory
+    ns = np.empty(t.shape[0], dtype="int64")
+    step = 1_000_000
+    for i in range(0, t.shape[0], step):
+        # integer microseconds first: t * 1000 as a double would lose
+        # precision (> 2^53)
+        ns[i:i + step] = np.rint(t[i:i + step]).astype("int64") * 1000
+    index = pd.DatetimeIndex(ns.view("datetime64[ns]"), name="time")
     cols = {"x": np.asarray(x, dtype=np.float32),
             "y": np.asarray(y, dtype=np.float32),
             "z": np.asarray(z, dtype=np.float32)}
     if temperature is not None:
         cols["temperature"] = np.asarray(temperature, dtype=np.float32)
-    data = pd.DataFrame(cols, index=index)
-    data.index.name = "time"
-    return data
+    return pd.DataFrame(cols, index=index, copy=False)
 
 
 def read_raw(
@@ -200,7 +266,8 @@ def read_raw(
     if isinstance(data, pd.DataFrame):
         info["Filename"] = ""
         info["Device"] = "DataFrame"
-        return _standardise(data, use_temperature=use_temperature), info
+        return _standardise(data, use_temperature=use_temperature,
+                            copy=True), info
 
     filepath = str(data)
     ftype = file_type(filepath)
@@ -249,8 +316,23 @@ def infer_sample_rate(index: pd.DatetimeIndex) -> float:
 # --------------------------------------------------------------------------
 # Processing: identical for every input type
 # --------------------------------------------------------------------------
+def _inplace_kwargs(fun: Any) -> Dict[str, Any]:
+    """
+    ``_inplace=True`` if this actipy function accepts it.  The data are
+    harnet's own copy, so modifying them saves a full copy per step; the
+    results are identical (actipy.read_device() does the same).
+    """
+    import inspect
+    try:
+        if "_inplace" in inspect.signature(fun).parameters:
+            return {"_inplace": True}
+    except (TypeError, ValueError):
+        pass
+    return {}
+
+
 def process(
-    raw: pd.DataFrame,
+    raw: Any,
     info: Dict[str, Any],
     sample_rate: Optional[float] = None,
     lowpass_hz: Optional[float] = None,
@@ -265,6 +347,11 @@ def process(
     verbose: bool = True,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     from actipy import processing as P
+
+    # ``raw`` may be a one-element list, so the caller holds no reference
+    # and the raw data can be freed as soon as they are processed
+    if isinstance(raw, list):
+        raw = raw.pop()
 
     if sample_rate is None:
         if "SampleRate" in info and info["SampleRate"]:
@@ -288,19 +375,23 @@ def process(
 
     if lowpass_hz not in (None, False):
         _say("Lowpass filter...", verbose)
-        data, i = P.lowpass(data, sample_rate, float(lowpass_hz))
+        data, i = P.lowpass(data, sample_rate, float(lowpass_hz),
+                            **_inplace_kwargs(P.lowpass))
         info.update(i)
 
     if calibrate_gravity:
         _say("Gravity calibration...", verbose)
         data, i = P.calibrate_gravity(
-            data, return_coeffs=False, **(calibrate_gravity_kwargs or {})
+            data, return_coeffs=False,
+            **_inplace_kwargs(P.calibrate_gravity),
+            **(calibrate_gravity_kwargs or {})
         )
         info.update(i)
 
     if detect_nonwear:
         _say("Nonwear detection...", verbose)
-        data, i = P.flag_nonwear(data, **(flag_nonwear_kwargs or {}))
+        data, i = P.flag_nonwear(data, **_inplace_kwargs(P.flag_nonwear),
+                                 **(flag_nonwear_kwargs or {}))
         info.update(i)
 
     if resample_hz not in (None, False):
@@ -335,6 +426,38 @@ def resize(x: np.ndarray, length: int, axis: int = 1) -> np.ndarray:
                     assume_sorted=True)(t_new)
 
 
+def window_bounds(
+    index: pd.DatetimeIndex, epoch_len: int, origin: str = "start"
+) -> Tuple[np.ndarray, np.ndarray, pd.DatetimeIndex]:
+    """
+    First row, number of rows and start time of each window: the same bins
+    as ``pandas.Series.resample(f"{epoch_len}s", origin=origin)`` (closed
+    on the left, empty bins kept), found by binary search of the sorted time
+    index instead of grouping every row.
+    """
+    step = int(epoch_len) * 1_000_000_000
+    ns = index.asi8
+    if len(ns) == 0:
+        empty = np.empty(0, dtype=np.int64)
+        return empty, empty, pd.DatetimeIndex([], name="time")
+    t0, t1 = int(ns[0]), int(ns[-1])
+    if origin == "start":
+        first = t0
+    else:
+        if origin == "start_day":
+            org = int(pd.Timestamp(t0).normalize().value)
+        elif origin == "epoch":
+            org = 0
+        else:
+            raise ValueError("origin must be 'start', 'start_day' or 'epoch'")
+        first = org + ((t0 - org) // step) * step
+    n_windows = (t1 - first) // step + 1
+    edges = first + step * np.arange(n_windows + 1, dtype=np.int64)
+    pos = np.searchsorted(ns, edges, side="left")
+    times = pd.DatetimeIndex(edges[:-1].view("datetime64[ns]"), name="time")
+    return pos[:-1].astype(np.int64), np.diff(pos).astype(np.int64), times
+
+
 def make_windows(
     data: pd.DataFrame,
     epoch_len: int,
@@ -353,27 +476,25 @@ def make_windows(
     _say("Defining windows...", verbose)
     window_len = int(round(epoch_len * sample_rate))
     ssl_len = int(SSL_SAMPLE_RATE * epoch_len)
-    acc = data[["x", "y", "z"]].to_numpy(dtype=np.float32)
-    groups = pd.Series(np.arange(len(data)), index=data.index).resample(
-        f"{epoch_len}s", origin=origin
-    )
-    starts = groups.min()
-    counts = groups.count()
-    times = starts.index
-    X = np.full((len(times), window_len, 3), np.nan, dtype=np.float32)
-    for k, (s, n) in enumerate(zip(starts.to_numpy(), counts.to_numpy())):
+    # views of the columns, no copy
+    axes = [data[c].to_numpy(dtype=np.float32, copy=False)
+            for c in ("x", "y", "z")]
+    starts, counts, times = window_bounds(data.index, epoch_len, origin)
+    X = np.full((len(times), 3, window_len), np.nan, dtype=np.float32)
+    for k, (s, n) in enumerate(zip(starts, counts)):
         if n == 0:
             continue
         s = int(s)
-        x = acc[s:s + n]
+        n = int(n)
         if n >= window_len:
-            X[k] = x[:window_len]
+            for a, v in enumerate(axes):
+                X[k, a] = v[s:s + window_len]
         elif n > window_len * min_window_fraction:
-            X[k] = np.pad(x, ((0, window_len - n), (0, 0)), mode="wrap")
+            for a, v in enumerate(axes):
+                X[k, a] = np.resize(v[s:s + n], window_len)  # wrap-pad
     if window_len != ssl_len:
-        X = resize(X, ssl_len, axis=1).astype(np.float32)
-    X = np.transpose(X, (0, 2, 1))  # (n, 3, len)
-    return np.ascontiguousarray(X), pd.DatetimeIndex(times, name="time")
+        X = resize(X, ssl_len, axis=2).astype(np.float32)
+    return X, times
 
 
 # --------------------------------------------------------------------------
@@ -491,7 +612,7 @@ def model_info(model: Any) -> Dict[str, Any]:
 def predict(
     model: Any,
     X: np.ndarray,
-    batch_size: int = 512,
+    batch_size: int = 128,
     device: Optional[str] = None,
     return_features: bool = True,
     return_logits: bool = True,
@@ -547,7 +668,7 @@ def run(
     use_temperature: bool = True,
     min_window_fraction: float = 0.5,
     window_origin: str = "start",
-    batch_size: int = 512,
+    batch_size: int = 128,
     device: Optional[str] = None,
     return_features: bool = True,
     return_logits: bool = True,
@@ -566,8 +687,10 @@ def run(
         csv_start_row=int(csv_start_row), csv_date_format=csv_date_format,
         use_temperature=use_temperature, verbose=verbose,
     )
+    holder = [raw]
+    del raw
     processed, info = process(
-        raw, info, sample_rate=sample_rate, lowpass_hz=lowpass_hz,
+        holder, info, sample_rate=sample_rate, lowpass_hz=lowpass_hz,
         calibrate_gravity=calibrate_gravity, detect_nonwear=detect_nonwear,
         resample_hz=resample_hz,
         start_first_complete_minute=start_first_complete_minute,

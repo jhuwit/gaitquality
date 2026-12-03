@@ -56,7 +56,7 @@ hn_input_tz = function(file) {
 # The UTC offset is found once per unique minute (offsets only change on
 # minute boundaries) by formatting, which handles time zones and daylight
 # saving time, so this is fast for long recordings.
-hn_clock_us = function(time) {
+hn_clock_us = function(time, chunk_size = 1e6) {
   if (is.character(time) || is.factor(time)) {
     time = as.POSIXct(
       as.character(time), tz = "UTC",
@@ -75,15 +75,25 @@ hn_clock_us = function(time) {
   }
   tz = attr(time, "tzone")
   if (is.null(tz)) tz = ""
-  d = as.numeric(time)
-  minute = floor(d / 60)
-  unique_minute = unique(minute)
-  idx = match(minute, unique_minute)
-  starts = .POSIXct(unique_minute * 60, tz = tz)
-  clock = as.POSIXct(format(starts, "%Y-%m-%d %H:%M:%S"),
-                     format = "%Y-%m-%d %H:%M:%S", tz = "UTC")
-  offset = as.numeric(clock) - unique_minute * 60
-  round((d + offset[idx]) * 1e6)
+  d = unclass(time)
+  attributes(d) = NULL
+  n = length(d)
+  out = numeric(n)
+  # chunks bound the temporary memory to a few times chunk_size doubles
+  for (start in seq(1, max(n, 1), by = chunk_size)) {
+    if (n == 0) break
+    rows = seq.int(start, min(n, start + chunk_size - 1))
+    dd = d[rows]
+    minute = floor(dd / 60)
+    unique_minute = unique(minute)
+    idx = match(minute, unique_minute)
+    starts = .POSIXct(unique_minute * 60, tz = tz)
+    clock = as.POSIXct(format(starts, "%Y-%m-%d %H:%M:%S"),
+                       format = "%Y-%m-%d %H:%M:%S", tz = "UTC")
+    offset = as.numeric(clock) - unique_minute * 60
+    out[rows] = round((dd + offset[idx]) * 1e6)
+  }
+  out
 }
 
 # Format clock microseconds as "YYYY-mm-dd HH:MM:SS.ffffff"

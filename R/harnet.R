@@ -50,8 +50,11 @@
 #' otherwise the device header (device files) or an estimate from the time
 #' stamps.
 #' @param pass_method how a `data.frame` is given to Python: `"direct"`
-#' sends the columns as NumPy arrays, `"csv"` writes a CSV with
-#' [hn_write_csv()].  Both give the same results.
+#' (the default) gives the columns to Python as NumPy arrays that point at
+#' R's memory (no copy); `"csv"` writes a temporary CSV with
+#' [hn_write_csv()], which needs more time, disk and some more memory.  Both
+#' give the same results.  Peak memory beyond the `data.frame` is about 110
+#' bytes per sample plus about 0.5 GB (see the README).
 #' @param lowpass_hz cut-off frequency (Hz) of a Butterworth low-pass filter,
 #' or `NULL` for none (the default, as in `actinet`).
 #' @param calibrate_gravity perform gravity calibration (van Hees et al.
@@ -86,7 +89,8 @@
 #' @param window_origin origin of the windows, passed to `pandas`
 #' `resample(origin = )`: `"start"` (first sample, as `actinet`),
 #' `"start_day"` (midnight) or `"epoch"`.
-#' @param batch_size number of windows per model batch.
+#' @param batch_size number of windows per model batch; it bounds the
+#' memory used by the model.  On a CPU, larger batches were not faster.
 #' @param device `torch` device; see [hn_load_model()].
 #' @param return_features,return_logits return the features and the
 #' classifier outputs.
@@ -139,7 +143,7 @@ harnet = function(
     use_temperature = TRUE,
     min_window_fraction = 0.5,
     window_origin = c("start", "start_day", "epoch"),
-    batch_size = 512,
+    batch_size = 128,
     device = NULL,
     return_features = TRUE,
     return_logits = TRUE,

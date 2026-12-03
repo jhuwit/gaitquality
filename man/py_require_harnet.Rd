@@ -2,18 +2,53 @@
 % Please edit documentation in R/py_require_harnet.R
 \name{py_require_harnet}
 \alias{py_require_harnet}
+\alias{harnet_python_packages}
+\alias{harnet_python_version}
 \title{Command for \code{py_require} for \code{harnet}}
 \usage{
 py_require_harnet(...)
+
+harnet_python_packages(platform = harnet_platform())
+
+harnet_python_version(platform = harnet_platform())
 }
 \arguments{
 \item{...}{arguments to pass to \code{\link[reticulate:py_require]{reticulate::py_require()}}}
+
+\item{platform}{one of \code{"arm_mac"}, \code{"intel_mac"}, \code{"windows"} or
+\code{"linux"}; by default, the platform of the running R.}
 }
 \value{
 The result of \code{\link[reticulate:py_require]{reticulate::py_require()}}, invisibly.
 }
 \description{
-Declares the Python packages \code{harnet} needs: \code{actipy} (reading device
-files and processing), \code{torch}, \code{numpy}, \code{pandas} and \code{scipy}.  The
-models themselves are downloaded by \code{torch.hub} when first loaded.
+Declares the Python packages \code{harnet} needs for prediction: \code{actipy}
+(reading device files and processing), \code{torch}, \code{numpy}, \code{pandas} and
+\code{scipy}.  The models themselves are downloaded by \code{torch.hub} when first
+loaded.  Nothing for training is installed.
+}
+\details{
+Requirements are left unpinned so that \code{uv} installs the newest versions
+that the platform has wheels for, with these exceptions, chosen from the
+architecture of the running R (\code{R.version$arch}), since Python must match
+it:
+\describe{
+\item{Apple Silicon (arm64) macOS}{no constraints: the newest \code{torch},
+\code{numpy} (2.x) and Python.}
+\item{Intel (x86_64) macOS, including R under Rosetta}{the last \code{torch}
+built for Intel Macs is 2.2.x, which needs \code{numpy < 2} and has wheels
+only for Python 3.8-3.12, so \verb{torch>=2.2,<2.3}, \code{numpy<2} and Python
+\verb{<3.13} are requested.}
+\item{Windows, Linux}{no constraints.}
+}
+
+Any requirement can be overridden, before \code{harnet} is loaded, with the
+options (or environment variables) \code{harnet.torch} (\code{HARNET_TORCH}),
+\code{harnet.numpy} (\code{HARNET_NUMPY}), \code{harnet.actipy} (\code{HARNET_ACTIPY}) and
+\code{harnet.python_version} (\code{HARNET_PYTHON_VERSION}), e.g.
+\code{options(harnet.torch = "torch==2.8.0")}.
+}
+\examples{
+harnet_python_packages()
+harnet_python_version()
 }

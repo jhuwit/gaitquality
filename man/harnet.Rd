@@ -28,7 +28,7 @@ harnet(
   use_temperature = TRUE,
   min_window_fraction = 0.5,
   window_origin = c("start", "start_day", "epoch"),
-  batch_size = 512,
+  batch_size = 128,
   device = NULL,
   return_features = TRUE,
   return_logits = TRUE,
@@ -56,8 +56,11 @@ otherwise the device header (device files) or an estimate from the time
 stamps.}
 
 \item{pass_method}{how a \code{data.frame} is given to Python: \code{"direct"}
-sends the columns as NumPy arrays, \code{"csv"} writes a CSV with
-\code{\link[=hn_write_csv]{hn_write_csv()}}.  Both give the same results.}
+(the default) gives the columns to Python as NumPy arrays that point at
+R's memory (no copy); \code{"csv"} writes a temporary CSV with
+\code{\link[=hn_write_csv]{hn_write_csv()}}, which needs more time, disk and some more memory.  Both
+give the same results.  Peak memory beyond the \code{data.frame} is about 110
+bytes per sample plus about 0.5 GB (see the README).}
 
 \item{lowpass_hz}{cut-off frequency (Hz) of a Butterworth low-pass filter,
 or \code{NULL} for none (the default, as in \code{actinet}).}
@@ -108,7 +111,8 @@ expected samples are wrap-padded; shorter windows are missing.}
 \code{resample(origin = )}: \code{"start"} (first sample, as \code{actinet}),
 \code{"start_day"} (midnight) or \code{"epoch"}.}
 
-\item{batch_size}{number of windows per model batch.}
+\item{batch_size}{number of windows per model batch; it bounds the
+memory used by the model.  On a CPU, larger batches were not faster.}
 
 \item{device}{\code{torch} device; see \code{\link[=hn_load_model]{hn_load_model()}}.}
 

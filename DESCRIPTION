@@ -13,7 +13,7 @@ Description: Interfaces the self-supervised 'harnet' models from the
     accelerometer data.  Reads device files, CSV files or data frames,
     processes them identically with the 'actipy' Python module, and returns
     5, 10 or 30 second window features and classifier outputs.
-License: MIT + file LICENSE
+License: file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
@@ -28,6 +28,7 @@ Imports:
 Suggests: 
     callr,
     testthat (>= 3.0.0),
+    withr,
     knitr,
     rmarkdown
 Config/testthat/edition: 3

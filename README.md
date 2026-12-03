@@ -73,12 +73,32 @@ remotes::install_github("jhuwit/harnet")
 ```
 
 When loaded, `harnet` declares its Python requirements with
-`reticulate::py_require()` (`actipy`, `torch`, `numpy`, `pandas`,
-`scipy`), and `reticulate` installs them with `uv` the first time.
-Reading device files needs Java.
+`reticulate::py_require()` and `reticulate` installs them with `uv` the
+first time. Only what prediction needs is installed: `actipy`, `torch`,
+`numpy`, `pandas`, `scipy`. Reading device files needs Java.
+
+Requirements are unpinned, so `uv` picks the newest versions your
+platform has wheels for, except where the platform needs limits. These
+are chosen from the architecture of the running R (so R under Rosetta
+counts as Intel):
+
+| Platform | `torch` | `numpy` | Python |
+|----|----|----|----|
+| Apple Silicon macOS | newest | newest (2.x) | \>= 3.10 |
+| Intel macOS | 2.2.x (the last built for Intel Macs) | \< 2 (what torch 2.2 needs) | 3.10-3.12 |
+| Linux, Windows | newest (older glibc gets the newest it supports) | newest | \>= 3.10 |
+
+Any of these can be overridden before loading `harnet`, e.g.
+`options(harnet.torch = "torch==2.8.0")` or the environment variable
+`HARNET_TORCH`; also `harnet.numpy`, `harnet.actipy` and
+`harnet.python_version`. `harnet_python_packages()` shows what will be
+requested.
 
 ``` r
 library(harnet)
+harnet_python_packages()
+#> [1] "actipy>=3.8.3"   "torch>=2.2,<2.3" "numpy<2"         "pandas"         
+#> [5] "scipy"
 harnet_check()
 #> [1] TRUE
 harnet_versions()
@@ -180,7 +200,7 @@ harnet(
   csv_txyz = c("time", "x", "y", "z"),
   csv_date_format = "%Y-%m-%d %H:%M:%S.%f",
   window_origin = "start",         # or "start_day" to align windows to midnight
-  batch_size = 512,
+  batch_size = 128,
   device = "cpu",                  # NULL: cuda/mps if available
   model_args = list(class_num = 5, weights_path = "my_finetuned.pt")
 )
@@ -204,13 +224,49 @@ ckpt = hn_download_model(epoch_len = 10)
 model = hn_load_model(epoch_len = 10, checkpoint_path = ckpt)
 ```
 
+## Memory and large files
+
+A `data.frame` is passed **directly** by default
+(`pass_method = "direct"`): its columns are given to Python as NumPy
+arrays that point at R’s memory, not copies. Python keeps its own
+`float32` copy of `x`, `y`, `z` and the times, processes it in place
+where `actipy` allows, and frees the raw data as soon as it is
+processed. Measured peak memory, beyond the `data.frame` itself:
+
+- about **110 bytes per sample** (3.5 times the 32 bytes/sample of the
+  `data.frame`), plus about 0.5 GB that does not depend on the length of
+  the recording (the model and its working memory at
+  `batch_size = 128`);
+- for a week at 100 Hz (60 million samples, a 1.9 GB `data.frame`),
+  roughly 7 GB on top of the `data.frame`, so about 9-10 GB for the R
+  session; a 30 Hz recording needs about a third of that.
+
+`pass_method = "csv"` needs slightly more memory (about 0.3-0.5 GB
+more), a temporary CSV of about 60 bytes per sample (3.6 GB for a week
+at 100 Hz) and about twice the time, but gives the same results. Reading
+a device file directly (`harnet("file.cwa")`) avoids holding the
+`data.frame` in R at all. The model work is done in batches, so
+`batch_size` limits its memory; on a CPU, larger batches were no faster.
+`py_harnet()` runs everything in a separate R process, so the memory is
+returned when it finishes.
+
 ## Licence
 
-The `harnet` R package is MIT licensed. The `ssl-wearables` code and
-model weights it downloads are licensed by the University of Oxford
-under its [Academic Use
-Licence](https://github.com/OxWearables/ssl-wearables/blob/main/LICENSE.md);
-by downloading them you agree to its terms.
+`harnet` uses the same licence as `ssl-wearables`, the University of
+Oxford [Academic Use Licence](LICENSE.md): it is for academic research,
+not for consumer or commercial use. The `ssl-wearables` code and model
+weights that `harnet` downloads are under the same licence; by
+downloading them you agree to its terms.
+
+## Capture-24 activity labels
+
+`ssl-wearables` did not release a model fine-tuned with activity labels:
+its README reports Capture-24 fine-tuning results, and its
+`ssl_capture24.mdl` is self-supervised pretraining on Capture-24 (no
+labels). The released harnet30 models fine-tuned on Capture-24 are the
+classifiers of [actinet](https://github.com/OxWearables/actinet)
+(Walmsley and Willetts labels), which also smooth predictions with a
+hidden Markov model; use `actinet` for activity labels.
 
 ## Citation
 
