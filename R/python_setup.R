@@ -117,10 +117,11 @@ gaitquality_check = function() {
 #' @export
 #' @rdname gaitquality_setup
 gaitquality_versions = function() {
-  df = reticulate::py_list_packages()
+  # importlib.metadata starts Python (and its py_require() environment) if
+  # needed; reticulate::py_list_packages() fails before Python has started
+  md = reticulate::import("importlib.metadata", convert = TRUE)
   vapply(gq_modules(), function(m) {
-    v = df$version[df$package == m]
-    if (length(v) == 0) NA_character_ else v[1]
+    tryCatch(as.character(md$version(m)), error = function(e) NA_character_)
   }, character(1))
 }
 

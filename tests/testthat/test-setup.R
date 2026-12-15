@@ -106,3 +106,14 @@ test_that("argument checks happen before Python is used", {
   expect_error(gaitquality("x.csv", static_variance_ceiling = -1,
                            models = list()))
 })
+
+test_that("gaitquality_versions works in a fresh R session", {
+  skip_on_cran()
+  skip_if_not_installed("callr")
+  v = callr::r(function() {
+    library(gaitquality)
+    gaitquality_versions()
+  })
+  expect_named(v, c("torch", "actipy", "pandas", "numpy", "scipy", "diptest"))
+  expect_false(anyNA(v[c("torch", "pandas", "numpy")]))
+})
