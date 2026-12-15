@@ -1,3 +1,3 @@
 .onLoad <- function(libname, pkgname) {
-  py_require_harnet()
+  py_require_gaitquality()
 }

@@ -1,4 +1,4 @@
-^harnet\.Rproj$
+^gaitquality\.Rproj$
 ^\.Rproj\.user$
 ^README\.Rmd$
 ^CITATION\.md$
@@ -6,7 +6,6 @@
 ^\.DS_Store$
 ^README_cache$
 ^\.github$
-^R/obsolete/stepcount_original\.R$
 ^cran-comments\.md$
 ^CRAN-SUBMISSION$
 ^\.positai$
@@ -15,3 +14,4 @@
 ^docs$
 ^pkgdown$
 ^inst/python/__pycache__$
+^README\.html$

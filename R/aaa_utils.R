@@ -6,7 +6,7 @@ renamer = function(data, old, new) {
   data
 }
 
-#' Rename data for `harnet`
+#' Rename data for `gaitquality`
 #'
 #' Upper/lower-case column names are accepted, and `HEADER_TIMESTAMP`,
 #' `HEADER_TIME_STAMP` or `TIME` are renamed to `time`.
@@ -17,7 +17,7 @@ renamer = function(data, old, new) {
 #' @return A `data.frame` with columns `time`, `x`, `y`, `z` (and
 #' `temperature` if present).
 #' @export
-hn_rename_data = function(data) {
+gq_rename_data = function(data) {
   assertthat::assert_that(is.data.frame(data))
   colnames(data) = toupper(colnames(data))
   cn = colnames(data)
@@ -35,9 +35,9 @@ hn_rename_data = function(data) {
 }
 
 # Time zone of a data.frame's time column; files are clock times (no zone)
-hn_input_tz = function(file) {
+gq_input_tz = function(file) {
   if (is.data.frame(file)) {
-    data = hn_rename_data(file)
+    data = gq_rename_data(file)
     if (inherits(data$time, "POSIXct")) {
       tzone = attr(data$time, "tzone")
       if (is.null(tzone) || !nzchar(tzone[1])) {
@@ -56,7 +56,7 @@ hn_input_tz = function(file) {
 # The UTC offset is found once per unique minute (offsets only change on
 # minute boundaries) by formatting, which handles time zones and daylight
 # saving time, so this is fast for long recordings.
-hn_clock_us = function(time, chunk_size = 1e6) {
+gq_clock_us = function(time, chunk_size = 1e6) {
   if (is.character(time) || is.factor(time)) {
     time = as.POSIXct(
       as.character(time), tz = "UTC",
@@ -97,7 +97,7 @@ hn_clock_us = function(time, chunk_size = 1e6) {
 }
 
 # Format clock microseconds as "YYYY-mm-dd HH:MM:SS.ffffff"
-hn_format_clock_us = function(us) {
+gq_format_clock_us = function(us) {
   secs = floor(us / 1e6)
   frac = us - secs * 1e6
   unique_secs = unique(secs)
@@ -110,16 +110,16 @@ hn_format_clock_us = function(us) {
 #' @param path path to the CSV output file
 #' @param chunk_size number of rows written at a time, which bounds the memory
 #' used for long recordings.  The file is the same for any `chunk_size`.
-#' @rdname hn_rename_data
-#' @details `hn_write_csv` writes time as clock time with microseconds
+#' @rdname gq_rename_data
+#' @details `gq_write_csv` writes time as clock time with microseconds
 #' (`%Y-%m-%d %H:%M:%OS6`) in the time zone of the `time` column, the same
-#' time stamps that [harnet()] sends to Python when a `data.frame` is passed
+#' time stamps that [gaitquality()] sends to Python when a `data.frame` is passed
 #' directly.  Millisecond time stamps would make the sample interval of
 #' non-integer sample rates (e.g. 85.7 Hz) irregular.
-hn_write_csv = function(data, path = tempfile(fileext = ".csv"),
+gq_write_csv = function(data, path = tempfile(fileext = ".csv"),
                         chunk_size = 1e6) {
-  data = hn_rename_data(data = data)
-  us = hn_clock_us(data$time)
+  data = gq_rename_data(data = data)
+  us = gq_clock_us(data$time)
   n = nrow(data)
   if (n == 0) {
     data$time = character(0)
@@ -129,7 +129,7 @@ hn_write_csv = function(data, path = tempfile(fileext = ".csv"),
   for (start in seq(1, n, by = chunk_size)) {
     rows = seq.int(start, min(n, start + chunk_size - 1))
     chunk = data[rows, , drop = FALSE]
-    chunk$time = hn_format_clock_us(us[rows])
+    chunk$time = gq_format_clock_us(us[rows])
     readr::write_csv(x = chunk, file = path, progress = FALSE,
                      append = start > 1, na = "")
   }

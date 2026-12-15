@@ -1,272 +1,288 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# harnet
+# gaitquality
 
 <!-- badges: start -->
 
-[![R-CMD-check](https://github.com/jhuwit/harnet/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jhuwit/harnet/actions/workflows/R-CMD-check.yaml)
-[![Codecov test
-coverage](https://codecov.io/gh/jhuwit/harnet/graph/badge.svg)](https://app.codecov.io/gh/jhuwit/harnet)
+[![R-CMD-check](https://github.com/jhuwit/gaitquality/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jhuwit/gaitquality/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-`harnet` runs the self-supervised `harnet5`, `harnet10` and `harnet30`
-models from
-[OxWearables/ssl-wearables](https://github.com/OxWearables/ssl-wearables)
-([Yuan et al. 2024](https://doi.org/10.1038/s41746-024-01062-3)) on
-wrist-worn accelerometer data from R. It reads device files (`.cwa`,
-`.gt3x`, `.bin`), CSV, pickle or parquet files, or a `data.frame`, and
-returns features (embeddings) and classifier outputs for each 5, 10 or
-30 second window.
+`gaitquality` estimates daily-living gait from wrist-worn accelerometry
+in R. It runs the ElderNet models of
+[gait-quality](https://github.com/yonbrand/gait-quality) ([Brand et
+al. 2026, *npj Digital
+Medicine*](https://doi.org/10.1038/s41746-026-02528-2)) to find walking
+bouts and estimate gait speed, cadence, stride length, stride regularity
+and step count, and computes the 70 person-level gait metrics, five gait
+facets and the **Daily-Living Gait Index (DLGI)** of [Brand et
+al. (2026, medRxiv)](https://doi.org/10.64898/2026.12.07.26369816),
+adapted from
+[daily-living-gait-aging](https://github.com/yonbrand/daily-living-gait-aging).
 
-These are the models that `actinet`, `asleep` and `stepcount` build on:
-they all load `OxWearables/ssl-wearables` at tag `v1.0.0` through
-`torch.hub`, as `harnet` does, so the downloaded models are shared.
+It reads device files (`.cwa`, `.gt3x`, `.bin`), CSV, pickle or parquet
+files, or a `data.frame`, and processes them identically with `actipy`.
 
-## What the models give you
+## What the models assume
 
-Only the **feature extractor** is pretrained (self-supervised, on
-700,000 person-days of UK Biobank data). The classifier head on top of
-it is randomly initialised upstream, so:
+None of these produce an error when violated; they produce plausible
+numbers that are wrong (from gait-quality):
 
-- `features` (1024 per window; 512 for `harnet5`) are meaningful, and
-  can be used for clustering or to train your own model;
-- `logits`/`probabilities` are only meaningful for a model fine-tuned on
-  a labelled task, loaded with `hn_load_model(weights_path = )`.
-
-## Same results for every input type
-
-The same recording gives **identical** results whether it is given as a
-device file, a CSV, a pickle or a `data.frame` (passed directly to
-Python or through a CSV). Every input is read without processing into
-the same raw data (clock times, `float32` `x`, `y`, `z`, and
-`temperature` if present), and then goes through one `actipy` pipeline,
-in the order `actipy.read_device()` uses:
-
-1.  quality control (fixing non-increasing time stamps)
-2.  low-pass filter (off by default, as in `actinet`)
-3.  gravity calibration
-4.  non-wear detection
-5.  resampling to 30 Hz
-6.  `start_time`/`end_time`, then windows and the model.
-
-Other tools have differed by input type: `actipy.process()`, which they
-use for CSV files, skips the quality control that `actipy.read_device()`
-runs, and `asleep` filtered CSVs differently from device files. Times
-are kept as clock times at microsecond precision in both the direct and
-the CSV route, so `data.frame` times are not shifted by time zones.
-
-Two things must match for results to match:
-
-- **temperature**: gravity calibration uses `temperature` when it is
-  there. Include it in your CSV/`data.frame`, or use
-  `use_temperature = FALSE`.
-- **sample rate**: a device file’s comes from its header; for other
-  inputs it is inferred from the time stamps unless you give
-  `sample_rate` (or set `attr(df, "sample_rate")`).
+- **wrist-worn** data; other placements are out of distribution;
+- **units of g**, gravity calibrated (a magnitude near 1 at rest; divide
+  m/s² by 9.81);
+- **older adults**, including impaired gait (fine-tuned on Mobilise-D
+  and targeted at the Rush Memory and Aging Project); expect a shift in
+  young healthy adults;
+- **30 Hz, 10-second windows**, fixed by the architecture (resampling is
+  done for you);
+- gait quality is only meaningful on **detected walking**.
 
 ## Installation
 
 ``` r
 # install.packages("remotes")
-remotes::install_github("jhuwit/harnet")
+remotes::install_github("jhuwit/gaitquality")
 ```
 
-When loaded, `harnet` declares its Python requirements with
-`reticulate::py_require()` and `reticulate` installs them with `uv` the
+When loaded, `gaitquality` declares its Python requirements with
+`reticulate::py_require()`, and `reticulate` installs them with `uv` the
 first time. Only what prediction needs is installed: `actipy`, `torch`,
-`numpy`, `pandas`, `scipy`. Reading device files needs Java.
+`numpy`, `pandas`, `scipy` and `diptest` (none of the training stack).
+Reading device files needs Java. On Intel Macs, `torch>=2.2,<2.3`,
+`numpy<2` and Python `<3.13` are requested, as no newer `torch` is built
+for them; see `?py_require_gaitquality` to override any requirement.
 
-Requirements are unpinned, so `uv` picks the newest versions your
-platform has wheels for, except where the platform needs limits. These
-are chosen from the architecture of the running R (so R under Rosetta
-counts as Intel):
-
-| Platform | `torch` | `numpy` | Python |
-|----|----|----|----|
-| Apple Silicon macOS | newest | newest (2.x) | \>= 3.10 |
-| Intel macOS | 2.2.x (the last built for Intel Macs) | \< 2 (what torch 2.2 needs) | 3.10-3.12 |
-| Linux, Windows | newest (older glibc gets the newest it supports) | newest | \>= 3.10 |
-
-Any of these can be overridden before loading `harnet`, e.g.
-`options(harnet.torch = "torch==2.8.0")` or the environment variable
-`HARNET_TORCH`; also `harnet.numpy`, `harnet.actipy` and
-`harnet.python_version`. `harnet_python_packages()` shows what will be
-requested.
+The six ElderNet models (about 270 MB) are downloaded the first time
+they are needed, from release [v1.0 of
+daily-living-gait-aging](https://github.com/yonbrand/daily-living-gait-aging/releases/tag/v1.0)
+(the same files as gait-quality’s `weights/`), with an MD5 check, into
+`gq_weights_dir()`:
 
 ``` r
-library(harnet)
-harnet_python_packages()
-#> [1] "actipy>=3.8.3"   "torch>=2.2,<2.3" "numpy<2"         "pandas"         
-#> [5] "scipy"
-harnet_check()
-#> [1] TRUE
-harnet_versions()
-#>    torch   actipy   pandas    numpy    scipy 
-#>  "2.2.2"  "3.8.3"  "3.0.6" "1.26.4" "1.17.1"
+library(gaitquality)
+gq_weight_info()[, c("model", "file", "size")]
+#>            model                    file     size
+#> 1 gait_detection gait_detection_model.pt 44734111
+#> 2     step_count     step_count_model.pt 44770673
+#> 3     gait_speed     gait_speed_model.pt 44734819
+#> 4        cadence        cadence_model.pt 44770673
+#> 5    gait_length  stride_length_model.pt 44770673
+#> 6     regularity     regularity_model.pt 44768039
 ```
 
-To use your own Python environment instead, install those modules into
-it and point `reticulate` at it before loading `harnet`, e.g.
-`Sys.setenv(RETICULATE_PYTHON = "/path/to/python")`.
+``` r
+gq_download_weights()   # or let gaitquality() do it
+```
 
-## Usage
-
-### A file
+## Gait in one recording
 
 ``` r
-file = system.file("extdata/P30_wrist100.csv.gz", package = "harnet")
-out = harnet(file, epoch_len = 30, device = "cpu", verbose = FALSE)
-#> 131 Weights loaded
+file = system.file("extdata/toy_wrist.csv.gz", package = "gaitquality")
+out = gaitquality(file, settings = "gaitquality", sample_rate = 100,
+                  device = "cpu", verbose = FALSE)
 out
-#> harnet30 result: 61 windows (60 valid), 1024 features
-head(out$epochs[, c("time", "valid")])
-#>                  time valid
-#> 1 2019-07-22 14:34:45  TRUE
-#> 2 2019-07-22 14:35:15  TRUE
-#> 3 2019-07-22 14:35:45  TRUE
-#> 4 2019-07-22 14:36:15  TRUE
-#> 5 2019-07-22 14:36:45  TRUE
-#> 6 2019-07-22 14:37:15  TRUE
-dim(out$features)
-#> [1]   61 1024
-out$features[1:3, 1:5]
-#>      feature_0001 feature_0002 feature_0003 feature_0004 feature_0005
-#> [1,]    1.2110497            0            0   0.06736282     1.322071
-#> [2,]    0.9955420            0            0   0.00000000     1.434339
-#> [3,]    0.5681403            0            0   0.18011540     1.537484
+#> gaitquality result (gaitquality settings)
+#>   0.217 h processed, 0 full days
+#>   6 walking bouts, 7.8 min walking, 416 windows
+#>   median bout gait speed 0.96 m/s, cadence 97.8 steps/min
+head(out$windows)
+#>   bout_id window_id                time     speed  cadence gait_length
+#> 1       1         0 2020-01-01 00:00:20 0.8199509 82.87603   0.9394342
+#> 2       1         1 2020-01-01 00:00:21 0.7912141 83.41431   0.9446500
+#> 3       1         2 2020-01-01 00:00:22 0.7849201 83.11970   0.8922578
+#> 4       1         3 2020-01-01 00:00:23 0.8076441 86.16745   0.9009234
+#> 5       1         4 2020-01-01 00:00:24 0.7550693 90.36672   0.8688565
+#> 6       1         5 2020-01-01 00:00:25 0.6976274 90.08691   0.8782518
+#>   gait_length_indirect regularity_eldernet step_count arm_swing_amplitude
+#> 1            1.1872445           0.2246532         11           0.1512298
+#> 2            1.1382422           0.2418642         11           0.1512298
+#> 3            1.1331900           0.2247922         12           0.1610882
+#> 4            1.1247553           0.2347068         11           0.1472786
+#> 5            1.0026735           0.2347247         11           0.1791300
+#> 6            0.9292725           0.2290814         12           0.1932521
+out$bouts[, c("bout_id", "start_time", "duration_sec", "total_steps", "speed",
+              "cadence", "gait_length", "regularity_sp", "arm_swing_amplitude")]
+#>   bout_id          start_time duration_sec total_steps     speed   cadence
+#> 1       1 2020-01-01 00:00:20           19          21 0.7263483  82.99786
+#> 2       2 2020-01-01 00:00:50          292         526 1.1114088 109.03191
+#> 3       3 2020-01-01 00:06:27           72         115 0.9469527  97.64156
+#> 4       4 2020-01-01 00:09:06           35          51 0.9678334  98.04494
+#> 5       5 2020-01-01 00:09:50           12          19 1.0651917 102.74490
+#> 6       6 2020-01-01 00:10:55           40          60 0.3476646  87.67081
+#>   gait_length regularity_sp arm_swing_amplitude
+#> 1   0.8735541    0.19221421           0.1492542
+#> 2   1.2345525    0.44251444           0.7474565
+#> 3   1.1324420    0.61674698           0.3865768
+#> 4   1.0970631    0.08990784           0.3102386
+#> 5   1.1362263    0.56671448           0.2796185
+#> 6   0.9855117    0.25194606           0.1378128
 ```
 
-`out$info` holds what `actipy` reports about the data and processing:
+`out$windows` has one row per 10-second window of each walking bout
+(1-second stride); `out$bouts` one row per bout, with the median of its
+windows and signal features of the whole bout; `out$daily` the physical
+activity of each full day; and `out$features` the person-level metrics.
+This 13-minute excerpt of the Mobilise-D TVS dataset (CC BY 4.0) is
+gait-quality’s reproducibility example, and these are its expected 6
+bouts and 7.8 minutes of walking.
+
+## The Daily-Living Gait Index
+
+The DLGI needs multiday free-living recordings: the paper required at
+least three valid wear days (72 hours, with data in every hour of the
+day). The default `settings = "dlgi"` follows the paper’s extraction.
+For each person:
 
 ``` r
-str(out$info[c("SampleRate", "SampleRateSource", "ResampleRate",
-               "WearTime(days)", "CalibOK", "NonwearTime(days)")])
-#> List of 6
-#>  $ SampleRate       : num 100
-#>  $ SampleRateSource : chr "inferred"
-#>  $ ResampleRate     : num 30
-#>  $ WearTime(days)   : num 0.0208
-#>  $ CalibOK          : int 0
-#>  $ NonwearTime(days): num 0
+files = list.files("recordings", pattern = "[.]cwa$", full.names = TRUE)
+models = gq_load_models()                  # load once, use for every file
+results = lapply(files, gaitquality, models = models)
+names(results) = basename(files)
+features = gq_features(results)            # one row per recording
+scores = gq_dlgi(features)                 # facet scores and the DLGI
 ```
 
-### A `data.frame`
+The metrics are assigned to five facets, each scored by the first
+principal component of its standardized metrics, oriented so that higher
+is better; the DLGI is the weighted mean of the five facet scores:
 
 ``` r
-df = readr::read_csv(file, show_col_types = FALSE)
-head(df)
-#> # A tibble: 6 × 4
-#>   time                         x      y      z
-#>   <dttm>                   <dbl>  <dbl>  <dbl>
-#> 1 2019-07-22 14:34:45.890 -0.735 -0.274 -0.481
-#> 2 2019-07-22 14:34:45.900 -0.591 -0.330 -0.466
-#> 3 2019-07-22 14:34:45.910 -0.468 -0.496 -0.529
-#> 4 2019-07-22 14:34:45.920 -0.389 -0.750 -0.670
-#> 5 2019-07-22 14:34:45.930 -0.369 -1.00  -0.949
-#> 6 2019-07-22 14:34:45.940 -0.371 -1.17  -1.36
-model = hn_load_model(epoch_len = 30, device = "cpu", verbose = FALSE)
-#> 131 Weights loaded
-out_direct = harnet(df, model = model, verbose = FALSE)
-out_csv = harnet(df, model = model, pass_method = "csv", verbose = FALSE)
-identical(out$features, out_direct$features)
-#> [1] TRUE
-identical(out$features, out_csv$features)
-#> [1] TRUE
+table(gq_facet_metrics()$name)
+#> 
+#>             F1_gait_quantity F2_gait_bout_characteristics 
+#>                            7                           24 
+#>   F3_within_bout_variability  F4_bout_to_bout_variability 
+#>                            5                           10 
+#>   F5_distribution_day_to_day            physical_activity 
+#>                           24                            4
+gq_dlgi_weights()
+#>        L1        L2        L3        L4        L5 
+#> 0.1901092 0.1930277 0.2050763 0.1931886 0.2185982
 ```
 
-Loading the model once with `hn_load_model()` and passing it as `model`
-avoids reloading it for each file. A vector or list of
-files/`data.frame`s gives a list of results, using one model.
+### Scores are relative to a cohort
 
-### Options
+As in the paper, the scores are in SD units of a cohort: the principal
+components and standardization are fit in a sample of people (the paper
+used 1,023 MAP participants and 7,502 NHANES adults, each scored within
+its own cohort), and no population means or SDs were published to score
+one person in isolation. So:
 
-All of `actipy`’s processing options are passed through:
+- to score a study, pass all its recordings to `gq_dlgi()`; with
+  repeated recordings, give `id` and `age` so that the fit uses each
+  person’s first recording, as the paper did;
+- to score one person, or new people, against a reference cohort, fit
+  once with `gq_dlgi_fit()` and use `predict()`, or pass `reference =`.
+
+The signs of the facets follow the frozen MAP loadings of the paper
+(`gq_map_loadings()`), as the paper did for NHANES, unless you give an
+`orient` column such as an in-clinic gait speed.
+
+The package includes the paper’s public demonstration data, metrics of
+200 NHANES 2011-2014 adults, and reproduces the paper code’s scores for
+them:
 
 ``` r
-harnet(
-  file,
-  epoch_len = 10,                  # 5, 10 or 30 seconds
-  sample_rate = 100,               # else header/inferred/attr(file, "sample_rate")
-  lowpass_hz = 20,                 # NULL (default) for no filter
-  calibrate_gravity = TRUE,
-  calibration_stdtol_min = 0.02,   # as in actinet
-  calibrate_gravity_kwargs = list(calib_cube = 0.3),
-  detect_nonwear = TRUE,
-  flag_nonwear_kwargs = list(patience = "90m", window = "10s"),
-  resample_hz = 30,                # or "uniform", then windows are interpolated
-  start_time = "2019-07-22 14:40:00",
-  end_time = "2019-07-22 15:00:00",
-  csv_txyz = c("time", "x", "y", "z"),
-  csv_date_format = "%Y-%m-%d %H:%M:%S.%f",
-  window_origin = "start",         # or "start_day" to align windows to midnight
-  batch_size = 128,
-  device = "cpu",                  # NULL: cuda/mps if available
-  model_args = list(class_num = 5, weights_path = "my_finetuned.pt")
-)
+demo = gq_nhanes_demo()
+scores = gq_dlgi(demo, id = "seqn", age = "age_at_visit", weights = "nhanes")
+head(scores)
+#>    seqn F1_gait_quantity F2_gait_bout_characteristics
+#> 1 62228       0.10752050                    0.3496642
+#> 2 62229      -0.86491054                    0.8397338
+#> 3 62587      -0.01296675                   -0.1428416
+#> 4 62797       0.04304304                    0.6959696
+#> 5 62808      -1.06666023                   -0.3192791
+#> 6 62841      -1.69961804                   -1.6009572
+#>   F3_within_bout_variability F4_bout_to_bout_variability
+#> 1                  1.2689779                   0.5097013
+#> 2                 -0.4279146                   0.1185711
+#> 3                 -1.0154731                  -1.6274488
+#> 4                  2.4309608                   1.1508206
+#> 5                 -0.6025014                   0.3773983
+#> 6                 -3.4916928                  -2.3165307
+#>   F5_distribution_day_to_day       DLGI physical_activity
+#> 1                 1.23254357  0.9728644        -1.2318161
+#> 2                 0.36486370  0.1542558        -0.1640229
+#> 3                -1.18408643 -1.1696012        -0.6239269
+#> 4                 1.41569321  1.5522953        -0.7719231
+#> 5                -0.08101934 -0.3898324         0.6407059
+#> 6                -0.81037727 -2.6105218        -1.4009069
+attr(scores, "fit")
+#> DLGI fit on 200 reference participants
+#>                         facet n_metrics pc1_var  orientation weight
+#>  F2_gait_bout_characteristics        24   0.473 map_loadings  0.232
+#>              F1_gait_quantity         7   0.759 map_loadings  0.172
+#>    F3_within_bout_variability         5   0.693 map_loadings  0.128
+#>   F4_bout_to_bout_variability        10   0.420 map_loadings  0.220
+#>    F5_distribution_day_to_day        24   0.357 map_loadings  0.247
+round(cor(scores[, -1], demo$age_at_visit, use = "complete"), 2)
+#>                               [,1]
+#> F1_gait_quantity             -0.09
+#> F2_gait_bout_characteristics -0.49
+#> F3_within_bout_variability   -0.01
+#> F4_bout_to_bout_variability  -0.33
+#> F5_distribution_day_to_day   -0.42
+#> DLGI                         -0.44
+#> physical_activity            -0.52
+
+# one person against the demo cohort
+fit = gq_dlgi_fit(demo, id = "seqn", weights = "nhanes")
+predict(fit, demo[1, ])
+#>    seqn F1_gait_quantity F2_gait_bout_characteristics
+#> 1 62228        0.1075205                    0.3496642
+#>   F3_within_bout_variability F4_bout_to_bout_variability
+#> 1                   1.268978                   0.5097013
+#>   F5_distribution_day_to_day      DLGI physical_activity
+#> 1                   1.232544 0.9728644         -1.231816
 ```
 
-`py_harnet()` takes the same arguments and runs `harnet()` in a separate
-R process, so `torch` does not stay loaded in your session.
+## Settings
 
-### Models and weights
+`settings` chooses between the two upstream pipelines, and each choice
+can be changed with an argument of `gaitquality()`:
 
-``` r
-# torch.hub download of ssl-wearables at v1.0.0 (cached afterwards)
-model = hn_load_model(epoch_len = 10, class_num = 5)
-hn_model_info(model)
+|  | `"dlgi"` (default) | `"gaitquality"` |
+|----|----|----|
+| source | `daily-living-gait-aging` extraction, used for the paper | `gait-quality` `pipelines/general.py` |
+| cadence `max_mu` | 160 | 150 |
+| static-window threshold cap | none | 0.013² g² |
+| non-wear detection, 72 h wear requirement | always | only for recordings ≥ 72 h |
+| drop first and last day | always | only if 3 or more days |
 
-# use a local clone of ssl-wearables, no download
-model = hn_load_model(epoch_len = 10, repo_dir = "~/ssl-wearables")
+The differences matter:
 
-# download just the checkpoint (with MD5 check) and use it
-ckpt = hn_download_model(epoch_len = 10)
-model = hn_load_model(epoch_len = 10, checkpoint_path = ckpt)
-```
+- **cadence `max_mu`**: every regression head ends in
+  `max_mu * sigmoid(x)`, and `max_mu` is not stored in the checkpoint.
+  gait-quality documents 150 as the value the cadence model was trained
+  with and 160 as a historical error that inflates every cadence by
+  6.7%; the DLGI paper’s extraction used 160. For the DLGI this hardly
+  matters: the change rescales cadence and stride length (from speed and
+  cadence), which standardization within a cohort removes, except in 2
+  of the 70 metrics (their histogram entropies, which use fixed bins).
+  For cadence in steps/min, use 150. `gq_load_models(cadence_max_mu = )`
+  and `gaitquality(cadence_max_mu = )` set it.
+- **static threshold cap**: windows too still to be walking are skipped
+  by an Otsu threshold of the window variance. Without a cap, a
+  recording that is mostly walking loses walking windows: on the toy
+  recording the `"dlgi"` settings find 3 bouts (5.1 min) instead of 6
+  (7.8 min). This matters for short recordings, not multiday free-living
+  ones.
 
-## Memory and large files
-
-A `data.frame` is passed **directly** by default
-(`pass_method = "direct"`): its columns are given to Python as NumPy
-arrays that point at R’s memory, not copies. Python keeps its own
-`float32` copy of `x`, `y`, `z` and the times, processes it in place
-where `actipy` allows, and frees the raw data as soon as it is
-processed. Measured peak memory, beyond the `data.frame` itself:
-
-- about **110 bytes per sample** (3.5 times the 32 bytes/sample of the
-  `data.frame`), plus about 0.5 GB that does not depend on the length of
-  the recording (the model and its working memory at
-  `batch_size = 128`);
-- for a week at 100 Hz (60 million samples, a 1.9 GB `data.frame`),
-  roughly 7 GB on top of the `data.frame`, so about 9-10 GB for the R
-  session; a 30 Hz recording needs about a third of that.
-
-`pass_method = "csv"` needs slightly more memory (about 0.3-0.5 GB
-more), a temporary CSV of about 60 bytes per sample (3.6 GB for a week
-at 100 Hz) and about twice the time, but gives the same results. Reading
-a device file directly (`harnet("file.cwa")`) avoids holding the
-`data.frame` in R at all. The model work is done in batches, so
-`batch_size` limits its memory; on a CPU, larger batches were no faster.
-`py_harnet()` runs everything in a separate R process, so the memory is
-returned when it finishes.
+Unlike both upstream pipelines, `gaitquality` keeps the device’s time
+stamps. Upstream rebuilt them from the start time and a sample interval
+rounded to a whole millisecond, which is exact at 50 and 100 Hz but not,
+for example, at 80 Hz (NHANES), where it made the recording about 4%
+shorter.
 
 ## Licence
 
-`harnet` uses the same licence as `ssl-wearables`, the University of
-Oxford [Academic Use Licence](LICENSE.md): it is for academic research,
-not for consumer or commercial use. The `ssl-wearables` code and model
-weights that `harnet` downloads are under the same licence; by
-downloading them you agree to its terms.
-
-## Capture-24 activity labels
-
-`ssl-wearables` did not release a model fine-tuned with activity labels:
-its README reports Capture-24 fine-tuning results, and its
-`ssl_capture24.mdl` is self-supervised pretraining on Capture-24 (no
-labels). The released harnet30 models fine-tuned on Capture-24 are the
-classifiers of [actinet](https://github.com/OxWearables/actinet)
-(Walmsley and Willetts labels), which also smooth predictions with a
-hidden Markov model; use `actinet` for activity labels.
+`gaitquality` is under the University of Oxford [Academic Use
+Licence](LICENSE.md), as gait-quality, ElderNet and the `ssl-wearables`
+model it builds on are: it is for academic research, not for consumer or
+commercial use. The ElderNet weights that `gaitquality` downloads are
+under the same licence. Code adapted from daily-living-gait-aging is
+under the MIT licence; see [inst/COPYRIGHTS](inst/COPYRIGHTS).
 
 ## Citation
 
