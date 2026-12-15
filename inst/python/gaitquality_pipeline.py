@@ -479,11 +479,28 @@ def read_raw(data: Any, csv_txyz: str = "time,x,y,z", csv_start_row: int = 0,
 
 
 def infer_sample_rate(index: pd.DatetimeIndex) -> float:
-    """As actipy: mean of the inter-quartile sample gaps."""
-    tdiff = index.to_series().diff()
-    q1, q3 = tdiff.quantile([0.25, 0.75])
-    tdiff = tdiff[(q1 <= tdiff) & (tdiff <= q3)]
-    return float(pd.Timedelta("1s") / pd.Timedelta(tdiff.mean()))
+    """Samples per second of the time stamps.
+
+    Counts the samples in each whole second, leaving out the first and last
+    (partial) seconds, and averages the counts near the median, so gaps do
+    not count. Time stamps rounded to whole milliseconds (12 or 13 ms apart
+    at 80 Hz) give 80, where the mean of the inter-quartile gaps that actipy
+    uses gives 79. A result within 0.01 of a whole number is rounded to it.
+    """
+    if len(index) < 2:
+        raise ValueError("Need at least two time stamps to infer the "
+                         "sample rate; give sample_rate")
+    seconds = pd.DatetimeIndex(index).as_unit("ns").asi8 // 1_000_000_000
+    _, counts = np.unique(seconds, return_counts=True)
+    counts = counts[1:-1]
+    if len(counts) == 0:
+        span = (index[-1] - index[0]).total_seconds()
+        return float((len(index) - 1) / span)
+    med = np.median(counts)
+    rate = float(counts[np.abs(counts - med) <= 1].mean())
+    if abs(rate - round(rate)) < 0.01:
+        rate = float(round(rate))
+    return rate
 
 
 # ==========================================================================
@@ -534,10 +551,19 @@ def impute_missing(data: pd.DataFrame, target_fs: int = 30,
     """Fill gaps up to ``max_gap_minutes`` by time-of-day means (same
     weekday, then weekday/weekend, then any day); keep the longest segment
     without longer gaps."""
-    step = pd.Timedelta(seconds=1) / target_fs
-    full_range = pd.date_range(data.index[0].floor("D"),
-                               data.index[-1].ceil("D"), freq=step,
-                               inclusive="left", name="time")
+    # Exact nanosecond grid from a period count. A ``freq`` of 1/target_fs s
+    # is truncated to whole microseconds when the index has microsecond
+    # resolution (pandas 3), which drifts 0.86 s per day at 30 Hz.
+    start = data.index[0].floor("D").as_unit("ns")
+    end = data.index[-1].ceil("D").as_unit("ns")
+    if end == start:
+        end = start + pd.Timedelta(days=1)
+    n = int(round((end - start).total_seconds() * target_fs))
+    offsets = np.round(np.arange(n, dtype=np.float64) * (1e9 / target_fs))
+    full_range = pd.DatetimeIndex(
+        start.asm8 + offsets.astype("int64").astype("timedelta64[ns]"),
+        name="time")
+    data = data.set_axis(data.index.as_unit("ns"))
     data = data.reindex(full_range, method="nearest",
                         tolerance=pd.Timedelta("1m"), limit=1)
     max_gap = int(max_gap_minutes * 60 * target_fs)
@@ -1031,7 +1057,10 @@ def daily_pa(acc: np.ndarray, index: pd.DatetimeIndex) -> pd.DataFrame:
     tdpa = tdpa.reshape(n_days, -1).sum(axis=1)
     return pd.DataFrame({
         "day": np.arange(n_days),
-        "date": [index[d * per_day].strftime("%Y-%m-%d") for d in range(n_days)],
+        # label each day by its middle sample, so a grid that starts a hair
+        # before midnight cannot take the previous day's date
+        "date": [index[d * per_day + per_day // 2].strftime("%Y-%m-%d")
+                 for d in range(n_days)],
         "daily_pa_mean": days.mean(axis=1),
         "daily_pa_std": days.std(axis=1),
         "tdpa": tdpa,

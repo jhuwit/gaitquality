@@ -61,7 +61,10 @@
 #' @param weights_dir directory of the weights; see [gq_weights_dir()].
 #' @param device `torch` device; see [gq_load_models()].
 #' @param sample_rate sample rate in Hz.  If `NULL`, `attr(file,
-#' "sample_rate")`, the device header or an estimate from the time stamps.
+#' "sample_rate")`, the device header or an estimate from the time stamps
+#' (the samples per whole second, so time stamps rounded to milliseconds
+#' at 80 Hz give 80).  Times always come from the time stamps themselves;
+#' they are never rebuilt from the sample rate.
 #' @param pass_method how a `data.frame` is given to Python: `"direct"`
 #' (NumPy arrays) or `"csv"` (a temporary CSV); both give the same results.
 #' @param use_temperature use a `temperature` column, if present, in gravity

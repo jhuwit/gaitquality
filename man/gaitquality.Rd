@@ -49,7 +49,10 @@ time column (\code{time}, \code{HEADER_TIMESTAMP} or \code{HEADER_TIME_STAMP}) a
 
 \item{device}{\code{torch} device; see \code{\link[=gq_load_models]{gq_load_models()}}.}
 
-\item{sample_rate}{sample rate in Hz.  If \code{NULL}, \code{attr(file, "sample_rate")}, the device header or an estimate from the time stamps.}
+\item{sample_rate}{sample rate in Hz.  If \code{NULL}, \code{attr(file, "sample_rate")}, the device header or an estimate from the time stamps
+(the samples per whole second, so time stamps rounded to milliseconds
+at 80 Hz give 80).  Times always come from the time stamps themselves;
+they are never rebuilt from the sample rate.}
 
 \item{pass_method}{how a \code{data.frame} is given to Python: \code{"direct"}
 (NumPy arrays) or \code{"csv"} (a temporary CSV); both give the same results.}

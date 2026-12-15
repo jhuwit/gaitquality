@@ -87,3 +87,44 @@ test_that("a short recording fails wear-time validation with dlgi settings", {
   expect_warning(f <- gq_features(out), "No metrics")
   expect_null(f)
 })
+
+test_that("the imputation grid is exact 30 Hz and days are labelled by date", {
+  skip_on_cran()
+  skip_if_not(gaitquality_check(), "Python modules for gaitquality missing")
+  gq = gq_pipeline()
+  code = paste(
+    "import numpy as np, pandas as pd",
+    "idx = pd.date_range('2000-01-02 12:30:00.013', periods=30*86400*4,",
+    "                    freq=pd.Timedelta(seconds=1)/30).as_unit('us')",
+    "d = pd.DataFrame(np.ones((len(idx), 3)), index=idx, columns=['x','y','z'])",
+    "d.iloc[5000:9000] = np.nan",
+    sep = "\n")
+  env = reticulate::py_run_string(code, local = TRUE, convert = FALSE)
+  out = gq$drop_edge_days(gq$impute_missing(env$d, 30L, 180))
+  stamps = out$index$strftime("%Y-%m-%d %H:%M:%S.%f")
+  stamp = function(i) reticulate::py_to_r(reticulate::py_get_item(stamps, i))
+  expect_equal(stamp(0L), "2000-01-03 00:00:00.000000")
+  expect_equal(reticulate::py_len(stamps), 3 * 30 * 86400)
+  # one sample per 1/30 s, no drift by the end of the third day
+  expect_equal(stamp(-1L), "2000-01-05 23:59:59.966666")
+  daily = reticulate::py_to_r(gq$daily_pa(out$to_numpy(), out$index))
+  expect_equal(as.character(daily$date),
+               c("2000-01-03", "2000-01-04", "2000-01-05"))
+})
+
+test_that("the sample rate is inferred from millisecond time stamps", {
+  skip_on_cran()
+  skip_if_not(gaitquality_check(), "Python modules for gaitquality missing")
+  gq = gq_pipeline()
+  code = paste(
+    "import numpy as np, pandas as pd",
+    "t0 = pd.Timestamp('2000-01-02 12:30')",
+    "nhanes = pd.DatetimeIndex(t0 + pd.to_timedelta(",
+    "    np.round(np.arange(80 * 600) * 12.5), unit='ms'))",
+    "gappy = pd.date_range(t0, periods=12500, freq=pd.Timedelta(seconds=1)/12.5)",
+    "gappy = gappy.delete(slice(1000, 3000)).as_unit('us')",
+    sep = "\n")
+  env = reticulate::py_run_string(code, local = TRUE, convert = FALSE)
+  expect_equal(reticulate::py_to_r(gq$infer_sample_rate(env$nhanes)), 80)
+  expect_equal(reticulate::py_to_r(gq$infer_sample_rate(env$gappy)), 12.5)
+})
