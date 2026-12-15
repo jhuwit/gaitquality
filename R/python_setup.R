@@ -51,8 +51,7 @@ gq_platform = function(sysname = Sys.info()[["sysname"]],
     }
     return("arm_mac")
   }
-  if (identical(.Platform$OS.type, "windows") ||
-      identical(sysname, "Windows")) {
+  if (identical(sysname, "Windows")) {
     return("windows")
   }
   "linux"

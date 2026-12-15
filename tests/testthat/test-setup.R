@@ -25,6 +25,7 @@ test_that("platform detection", {
   expect_equal(gaitquality:::gq_platform("Darwin", "x86_64"), "intel_mac")
   expect_equal(gaitquality:::gq_platform("Darwin", "aarch64"), "arm_mac")
   expect_equal(gaitquality:::gq_platform("Linux", "x86_64"), "linux")
+  expect_equal(gaitquality:::gq_platform("Windows", "x86_64"), "windows")
 })
 
 test_that("weight metadata", {
