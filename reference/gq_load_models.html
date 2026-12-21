@@ -13,7 +13,7 @@ gq_download_weights() if download = TRUE."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,8 +74,8 @@ both accepted.</p></dd>
 steps/min.  Every regression head ends in <code>max_mu * sigmoid(x)</code>, so this
 multiplies every cadence prediction.  <code>gait-quality</code> uses 150 (the value
 the model was trained with); the extraction behind the DLGI paper used
-160, which makes every cadence 6.7% larger.  By default, the value of
-<code>settings</code>.</p></dd>
+160, which makes every cadence 6.7% larger.  By default 150 for both
+<code>settings</code>; pass 160 to reproduce the paper's extraction exactly.</p></dd>
 
 
 <dt id="arg-settings">settings<a class="anchor" aria-label="anchor" href="#arg-settings"></a></dt>

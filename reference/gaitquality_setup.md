@@ -27,6 +27,6 @@ if (gaitquality_check()) {
   gaitquality_versions()
 }
 #>    torch   actipy   pandas    numpy    scipy  diptest 
-#> "2.15.0"  "4.0.0"  "3.1.2"  "2.5.5" "1.18.1" "0.12.0" 
+#> "2.16.0"  "4.0.0"  "3.1.2"  "2.5.5" "1.18.1" "0.12.0" 
 # }
 ```

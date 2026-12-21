@@ -1,5 +1,17 @@
 # Changelog
 
+## gaitquality 0.2.0
+
+- `settings = "dlgi"` now uses cadence `max_mu` 150, the value the
+  cadence model was trained with, instead of the 160 of the paper’s
+  extraction. On OxWalk (video-annotated steps) and Mobilise-D TVS
+  (INDIP reference) 160 made every cadence about 7.7 steps/min (6.7%)
+  too high; 150 is close to unbiased. Cadence, `gait_length_indirect`
+  and the metrics built on them change by the factor 150/160;
+  standardized DLGI facets change only through 2 histogram entropies.
+  `gaitquality(cadence_max_mu = 160)` reproduces the paper’s extraction
+  exactly.
+
 ## gaitquality 0.1.0
 
 - Initial version, built from the `harnet` package.

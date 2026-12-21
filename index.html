@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -250,7 +250,7 @@
 <tr>
 <td>cadence <code>max_mu</code>
 </td>
-<td>160</td>
+<td>150 (the paper used 160)</td>
 <td>150</td>
 </tr>
 <tr>
@@ -273,7 +273,11 @@
 <p>The differences matter:</p>
 <ul>
 <li>
-<strong>cadence <code>max_mu</code></strong>: every regression head ends in <code>max_mu * sigmoid(x)</code>, and <code>max_mu</code> is not stored in the checkpoint. gait-quality documents 150 as the value the cadence model was trained with and 160 as a historical error that inflates every cadence by 6.7%; the DLGI paper’s extraction used 160. For the DLGI this hardly matters: the change rescales cadence and stride length (from speed and cadence), which standardization within a cohort removes, except in 2 of the 70 metrics (their histogram entropies, which use fixed bins). For cadence in steps/min, use 150. <code>gq_load_models(cadence_max_mu = )</code> and <code>gaitquality(cadence_max_mu = )</code> set it.</li>
+<strong>cadence <code>max_mu</code></strong>: every regression head ends in <code>max_mu * sigmoid(x)</code>, and <code>max_mu</code> is not stored in the checkpoint. gait-quality documents 150 as the value the cadence model was trained with and 160 as a historical error; the DLGI paper’s extraction used
+<ol start="160" style="list-style-type: decimal">
+<li>Both settings use 150 here: against video-annotated steps (OxWalk) and the INDIP reference of Mobilise-D, 160 makes every cadence about 7.7 steps/min (6.7%) too high and 150 is close to unbiased (daily-living-gait-aging issue #1). For the DLGI this hardly matters: the change rescales cadence and stride length (from speed and cadence), which standardization within a cohort removes, except in 2 of the 70 metrics (their histogram entropies, which use fixed bins). <code>gaitquality(cadence_max_mu = 160)</code> reproduces the paper’s extraction exactly.</li>
+</ol>
+</li>
 <li>
 <strong>static threshold cap</strong>: windows too still to be walking are skipped by an Otsu threshold of the window variance. Without a cap, a recording that is mostly walking loses walking windows: on the toy recording the <code>"dlgi"</code> settings find 3 bouts (5.1 min) instead of 6 (7.8 min). This matters for short recordings, not multiday free-living ones.</li>
 </ul>

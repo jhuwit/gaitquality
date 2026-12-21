@@ -35,8 +35,8 @@ gq_load_models(
   regression head ends in `max_mu * sigmoid(x)`, so this multiplies
   every cadence prediction. `gait-quality` uses 150 (the value the model
   was trained with); the extraction behind the DLGI paper used 160,
-  which makes every cadence 6.7% larger. By default, the value of
-  `settings`.
+  which makes every cadence 6.7% larger. By default 150 for both
+  `settings`; pass 160 to reproduce the paper's extraction exactly.
 
 - settings:
 

@@ -15,7 +15,7 @@ of the Daily-Living Gait Index (DLGI; see gq_dlgi())."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -259,10 +259,13 @@ entropy, dominant frequency, arm-swing amplitude);</p></li>
 <p><code>settings</code> chooses the defaults of the two upstream pipelines; any of
 them can be changed with the arguments below.</p><dl><dt><code>"dlgi"</code></dt>
 <dd><p>the extraction used for every recording of Brand et al.
-(2026) (<code>daily-living-gait-aging</code>): cadence <code>max_mu</code> 160, no ceiling on
-the static-window threshold, non-wear detection and the 72 h wear-time
-requirement always on, first and last days always dropped.  Use this
-for the DLGI.</p></dd>
+(2026) (<code>daily-living-gait-aging</code>): no ceiling on the static-window
+threshold, non-wear detection and the 72 h wear-time requirement always
+on, first and last days always dropped.  Use this for the DLGI.  The
+paper's extraction used cadence <code>max_mu</code> 160; this package uses 150, the
+value the cadence model was trained with (160 makes every cadence 6.7%
+too high).  Pass <code>cadence_max_mu = 160</code> to reproduce the paper's
+extraction exactly.</p></dd>
 
 <dt><code>"gaitquality"</code></dt>
 <dd><p><code>pipelines/general.py</code> of <code>gait-quality</code>:

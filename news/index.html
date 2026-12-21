@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,11 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="gaitquality-020">gaitquality 0.2.0<a class="anchor" aria-label="anchor" href="#gaitquality-020"></a></h2>
+<ul><li>
+<code>settings = "dlgi"</code> now uses cadence <code>max_mu</code> 150, the value the cadence model was trained with, instead of the 160 of the paper’s extraction. On OxWalk (video-annotated steps) and Mobilise-D TVS (INDIP reference) 160 made every cadence about 7.7 steps/min (6.7%) too high; 150 is close to unbiased. Cadence, <code>gait_length_indirect</code> and the metrics built on them change by the factor 150/160; standardized DLGI facets change only through 2 histogram entropies. <code>gaitquality(cadence_max_mu = 160)</code> reproduces the paper’s extraction exactly.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="gaitquality-010">gaitquality 0.1.0<a class="anchor" aria-label="anchor" href="#gaitquality-010"></a></h2>
 <ul><li>Initial version, built from the <code>harnet</code> package.</li>
 <li>
@@ -45,7 +50,8 @@
 <code><a href="../reference/gq_download_weights.html">gq_download_weights()</a></code> downloads the ElderNet weights from release <code>v1.0</code> of daily-living-gait-aging and checks their MD5 sums; <code><a href="../reference/gq_load_models.html">gq_load_models()</a></code> loads them strictly (a checkpoint that does not match is an error).</li>
 <li>Only what prediction needs is installed in Python (<code>actipy</code>, <code>torch</code>, <code>numpy</code>, <code>pandas</code>, <code>scipy</code>, <code>diptest</code>), not the training stack.</li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

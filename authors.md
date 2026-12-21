@@ -12,12 +12,12 @@ Source:
 
 Muschelli J (2026). *gaitquality: Daily-Living Gait Quality and the
 Daily-Living Gait Index from Wrist Accelerometry*. R package version
-0.1.0, <https://github.com/jhuwit/gaitquality>.
+0.2.0, <https://github.com/jhuwit/gaitquality>.
 
     @Manual{,
       title = {gaitquality: Daily-Living Gait Quality and the Daily-Living Gait Index from Wrist Accelerometry},
       author = {John Muschelli},
       year = {2026},
-      note = {R package version 0.1.0},
+      note = {R package version 0.2.0},
       url = {https://github.com/jhuwit/gaitquality},
     }
