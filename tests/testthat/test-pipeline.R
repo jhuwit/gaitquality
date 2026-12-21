@@ -35,9 +35,11 @@ test_that("gaitquality settings reproduce gait-quality's toy example", {
 
 test_that("dlgi settings reproduce daily-living-gait-aging's extraction", {
   skip_if_no_pipeline()
+  # the upstream extraction used cadence max_mu 160
   out = gaitquality(toy(), settings = "dlgi", sample_rate = 100,
                     device = "cpu", detect_nonwear = FALSE,
-                    drop_first_last_days = FALSE, verbose = FALSE)
+                    drop_first_last_days = FALSE, cadence_max_mu = 160,
+                    verbose = FALSE)
   bouts = utils::read.csv(test_path("fixtures", "toy_dlgi_bouts.csv"))
   expect_equal(nrow(out$bouts), nrow(bouts))
   for (col in c("duration_sec", "n_windows", "total_steps", "speed",
@@ -74,7 +76,7 @@ test_that("a data.frame gives the same results as the file", {
   expect_equal(csv$features, direct$features)
   # models loaded with another cadence max_mu are refused
   expect_error(gaitquality(df, settings = "dlgi", models = models,
-                           verbose = FALSE), "max_mu")
+                           cadence_max_mu = 160, verbose = FALSE), "max_mu")
 })
 
 test_that("a short recording fails wear-time validation with dlgi settings", {

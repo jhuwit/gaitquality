@@ -162,7 +162,7 @@ changed with an argument of `gaitquality()`:
 | | `"dlgi"` (default) | `"gaitquality"` |
 |---|---|---|
 | source | `daily-living-gait-aging` extraction, used for the paper | `gait-quality` `pipelines/general.py` |
-| cadence `max_mu` | 160 | 150 |
+| cadence `max_mu` | 150 (the paper used 160) | 150 |
 | static-window threshold cap | none | 0.013² g² |
 | non-wear detection, 72 h wear requirement | always | only for recordings ≥ 72 h |
 | drop first and last day | always | only if 3 or more days |
@@ -172,13 +172,15 @@ The differences matter:
 * **cadence `max_mu`**: every regression head ends in
   `max_mu * sigmoid(x)`, and `max_mu` is not stored in the checkpoint.
   gait-quality documents 150 as the value the cadence model was trained with
-  and 160 as a historical error that inflates every cadence by 6.7%; the
-  DLGI paper's extraction used 160.  For the DLGI this hardly matters: the
-  change rescales cadence and stride length (from speed and cadence), which
-  standardization within a cohort removes, except in 2 of the 70 metrics
-  (their histogram entropies, which use fixed bins).  For cadence in
-  steps/min, use 150.  `gq_load_models(cadence_max_mu = )` and
-  `gaitquality(cadence_max_mu = )` set it.
+  and 160 as a historical error; the DLGI paper's extraction used 160.  Both
+  settings use 150 here: against video-annotated steps (OxWalk) and the INDIP
+  reference of Mobilise-D, 160 makes every cadence about 7.7 steps/min (6.7%)
+  too high and 150 is close to unbiased (daily-living-gait-aging issue #1).
+  For the DLGI this hardly matters: the change rescales cadence and stride
+  length (from speed and cadence), which standardization within a cohort
+  removes, except in 2 of the 70 metrics (their histogram entropies, which use
+  fixed bins).  `gaitquality(cadence_max_mu = 160)` reproduces the paper's
+  extraction exactly.
 * **static threshold cap**: windows too still to be walking are skipped by an
   Otsu threshold of the window variance.  Without a cap, a recording that is
   mostly walking loses walking windows: on the toy recording the `"dlgi"`

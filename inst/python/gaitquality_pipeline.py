@@ -52,11 +52,15 @@ STATIC_VARIANCE_CEILING = 0.013 ** 2
 
 # Settings of the two upstream pipelines.  "dlgi" is the extraction used for
 # every recording of Brand et al. (2026) (daily-living-gait-aging,
-# src/dlgait/extraction/config.yaml); "gaitquality" is pipelines/general.py of
-# gait-quality.  They differ in exactly these keys.
+# src/dlgait/extraction/config.yaml), except for the cadence max_mu: that
+# config uses 160, but the cadence model was trained with 150 (gait-quality),
+# and 160 makes every cadence 6.7% too high (OxWalk and Mobilise-D TVS;
+# daily-living-gait-aging issue #1).  Pass cadence_max_mu=160 to reproduce the
+# paper's extraction exactly.  "gaitquality" is pipelines/general.py of
+# gait-quality.
 PRESETS = {
     "dlgi": {
-        "cadence_max_mu": 160.0,
+        "cadence_max_mu": 150.0,
         "static_variance_ceiling": None,
         "detect_nonwear": True,
         "drop_first_last_days": "always",

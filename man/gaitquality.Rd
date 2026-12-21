@@ -157,10 +157,13 @@ entropy, dominant frequency, arm-swing amplitude);
 them can be changed with the arguments below.
 \describe{
 \item{\code{"dlgi"}}{the extraction used for every recording of Brand et al.
-(2026) (\code{daily-living-gait-aging}): cadence \code{max_mu} 160, no ceiling on
-the static-window threshold, non-wear detection and the 72 h wear-time
-requirement always on, first and last days always dropped.  Use this
-for the DLGI.}
+(2026) (\code{daily-living-gait-aging}): no ceiling on the static-window
+threshold, non-wear detection and the 72 h wear-time requirement always
+on, first and last days always dropped.  Use this for the DLGI.  The
+paper's extraction used cadence \code{max_mu} 160; this package uses 150, the
+value the cadence model was trained with (160 makes every cadence 6.7\%
+too high).  Pass \code{cadence_max_mu = 160} to reproduce the paper's
+extraction exactly.}
 \item{\code{"gaitquality"}}{\code{pipelines/general.py} of \code{gait-quality}:
 cadence \code{max_mu} 150 (the value the model was trained with), the static
 threshold capped at 0.013^2 g^2 so that a recording that is mostly

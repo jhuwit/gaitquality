@@ -148,8 +148,8 @@ gq_download_weights = function(
 #' steps/min.  Every regression head ends in `max_mu * sigmoid(x)`, so this
 #' multiplies every cadence prediction.  `gait-quality` uses 150 (the value
 #' the model was trained with); the extraction behind the DLGI paper used
-#' 160, which makes every cadence 6.7% larger.  By default, the value of
-#' `settings`.
+#' 160, which makes every cadence 6.7% larger.  By default 150 for both
+#' `settings`; pass 160 to reproduce the paper's extraction exactly.
 #' @param settings `"dlgi"` or `"gaitquality"`; see [gaitquality()].
 #' @param device `torch` device, e.g. `"cpu"` or `"cuda"`.  If `NULL`, `cuda`
 #' if available, else `cpu`.
@@ -198,5 +198,5 @@ gq_load_models = function(
 }
 
 gq_cadence_max_mu = function(settings = c("dlgi", "gaitquality")) {
-  switch(match.arg(settings), dlgi = 160, gaitquality = 150)
+  switch(match.arg(settings), dlgi = 150, gaitquality = 150)
 }

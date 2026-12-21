@@ -40,7 +40,7 @@ test_that("weight metadata", {
   )))
   withr::local_options(gaitquality.weights_dir = "/some/dir")
   expect_equal(gq_weights_dir(), "/some/dir")
-  expect_equal(gaitquality:::gq_cadence_max_mu("dlgi"), 160)
+  expect_equal(gaitquality:::gq_cadence_max_mu("dlgi"), 150)
   expect_equal(gaitquality:::gq_cadence_max_mu("gaitquality"), 150)
 })
 

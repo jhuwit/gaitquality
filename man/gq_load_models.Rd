@@ -23,8 +23,8 @@ both accepted.}
 steps/min.  Every regression head ends in \code{max_mu * sigmoid(x)}, so this
 multiplies every cadence prediction.  \code{gait-quality} uses 150 (the value
 the model was trained with); the extraction behind the DLGI paper used
-160, which makes every cadence 6.7\% larger.  By default, the value of
-\code{settings}.}
+160, which makes every cadence 6.7\% larger.  By default 150 for both
+\code{settings}; pass 160 to reproduce the paper's extraction exactly.}
 
 \item{settings}{\code{"dlgi"} or \code{"gaitquality"}; see \code{\link[=gaitquality]{gaitquality()}}.}
 
