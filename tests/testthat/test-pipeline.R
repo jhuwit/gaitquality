@@ -60,6 +60,34 @@ test_that("dlgi settings reproduce daily-living-gait-aging's extraction", {
   expect_equal(f2[, common], f[, common], ignore_attr = TRUE)
 })
 
+test_that("dlgi at its default cadence max_mu 150 is the 160 run rescaled", {
+  skip_if_no_pipeline()
+  out = gaitquality(toy(), settings = "dlgi", sample_rate = 100,
+                    device = "cpu", detect_nonwear = FALSE,
+                    drop_first_last_days = FALSE, verbose = FALSE)
+  expect_equal(out$settings$cadence_max_mu, 150)
+  bouts = utils::read.csv(test_path("fixtures", "toy_dlgi_bouts.csv"))
+  expect_equal(nrow(out$bouts), nrow(bouts))
+  # the cadence head is max_mu * sigmoid(z): cadence scales by 150/160 and
+  # gait_length_indirect (120 * speed / cadence) by 160/150
+  expect_equal(out$bouts$cadence, bouts$cadence * 150 / 160, tolerance = 1e-5)
+  expect_equal(out$bouts$gait_length_indirect,
+               bouts$gait_length_indirect * 160 / 150, tolerance = 1e-5)
+  for (col in c("duration_sec", "n_windows", "total_steps", "speed",
+                "regularity_sp", "entropy", "dom_freq",
+                "arm_swing_amplitude")) {
+    expect_equal(out$bouts[[col]], bouts[[col]], tolerance = 1e-5, info = col)
+  }
+  f = gq_features(out)
+  f2 = gq_features(out, recompute = TRUE)
+  expect_equal(f2, f, ignore_attr = TRUE)
+  ref = utils::read.csv(test_path("fixtures", "toy_dlgi_features.csv"))
+  cad = grep("cadence", intersect(names(f), names(ref)), value = TRUE)
+  expect_gt(length(cad), 5)
+  # cadence metrics differ from the 160 fixture
+  expect_false(isTRUE(all.equal(as.numeric(f[cad]), as.numeric(ref[cad]))))
+})
+
 test_that("a data.frame gives the same results as the file", {
   skip_if_no_pipeline()
   models = gq_load_models(settings = "gaitquality", device = "cpu",
