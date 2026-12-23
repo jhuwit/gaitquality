@@ -34,6 +34,9 @@ jobs:
       # that need the models skip, and a regression in them would go unseen.
       # CI runs academic, non-commercial tests of this package only.
       GAITQUALITY_ACCEPT_LICENSE: true
+      # Keep the weights in the workspace so they can be cached, and so every
+      # OS uses the same path (R_user_dir differs on each).
+      GAITQUALITY_WEIGHTS_DIR: ${{ github.workspace }}/eldernet-weights
 
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +57,27 @@ jobs:
         with:
           extra-packages: any::rcmdcheck
           needs: check
+
+
+      # gq_load_models(download = ) defaults to interactive(), so a runner
+      # downloads nothing by itself: fetch the weights once, explicitly.
+      # Without this the pipeline tests and the gaitquality() example fail
+      # with "Weights missing".
+      - name: Cache ElderNet weights
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/eldernet-weights
+          key: eldernet-weights-v1.0
+
+      - name: Download ElderNet weights
+        run: |
+          if (requireNamespace("pak", quietly = TRUE)) {
+            pak::local_install(dependencies = FALSE, ask = FALSE)
+          } else {
+            install.packages(".", repos = NULL, type = "source")
+          }
+          gaitquality::gq_download_weights(ask = FALSE)
+        shell: Rscript {0}
 
       - uses: r-lib/actions/check-r-package@v2
         with:

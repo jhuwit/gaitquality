@@ -2,7 +2,11 @@ skip_if_no_pipeline = function() {
   skip_on_cran()
   skip_if_not(gaitquality_check(), "Python modules for gaitquality missing")
   if (anyNA(gaitquality:::gq_weight_paths(gq_weights_dir()))) {
+    skip_if_not(gq_license_accepted(), "Academic Use Licence not accepted")
     skip_if_offline("github.com")
+    # gq_load_models(download = ) defaults to interactive(), so nothing is
+    # fetched automatically in a test run: ask for the weights explicitly.
+    gq_download_weights(ask = FALSE)
   }
 }
 
