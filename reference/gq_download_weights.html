@@ -11,7 +11,7 @@ MD5 sum are not downloaded again."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,6 +49,7 @@ MD5 sum are not downloaded again.</p>
 <span>  weights_dir <span class="op">=</span> <span class="fu"><a href="gq_weight_info.html">gq_weights_dir</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  models <span class="op">=</span> <span class="fu"><a href="gq_weight_info.html">gq_weight_info</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">model</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  ask <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -67,6 +68,12 @@ MD5 sum are not downloaded again.</p>
 
 <dt id="arg-overwrite">overwrite<a class="anchor" aria-label="anchor" href="#arg-overwrite"></a></dt>
 <dd><p>download even if a file with the right MD5 sum exists.</p></dd>
+
+
+<dt id="arg-ask">ask<a class="anchor" aria-label="anchor" href="#arg-ask"></a></dt>
+<dd><p>ask for confirmation before downloading, in an interactive
+session.  Accepting the Academic Use Licence is asked for separately and
+is always required; see <code><a href="gaitquality_accept_license.html">gaitquality_accept_license()</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

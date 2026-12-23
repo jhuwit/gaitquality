@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,46 @@
       <small>Source: <a href="https://github.com/jhuwit/gaitquality/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0" id="gaitquality-030">gaitquality 0.3.0<a class="anchor" aria-label="anchor" href="#gaitquality-030"></a></h2>
+<div class="section level3">
+<h3 id="licensing-and-distribution-0-3-0">Licensing and distribution<a class="anchor" aria-label="anchor" href="#licensing-and-distribution-0-3-0"></a></h3>
+<ul><li>The package is now under the <strong>MIT licence</strong> instead of the University of Oxford Academic Use Licence. The ElderNet model architecture, strict checkpoint loading, preprocessing and gait detection are no longer vendored in <code>inst/python/</code>: they come from the <code>gait-quality</code> Python package, which is installed from GitHub at first use. Nothing whose licence restricts use is distributed with <code>gaitquality</code> any more.</li>
+<li>
+<code><a href="../reference/gaitquality_accept_license.html">gaitquality_accept_license()</a></code> records that you accept the Oxford Academic Use Licence (academic, non-commercial research only), which covers both the <code>gait-quality</code> package and the ElderNet weights. Until you do, <code>gaitquality</code> does not add <code>gait-quality</code> to the Python requirements and does not download the weights; in an interactive session it asks the first time it needs them. Set <code>GAITQUALITY_ACCEPT_LICENSE=true</code> in a script or on a cluster. <code><a href="../reference/gaitquality_accept_license.html">gq_license_accepted()</a></code> reports the current state.</li>
+<li>
+<code><a href="../reference/gq_gait_quality_spec.html">gq_gait_quality_spec()</a></code> gives the pip requirement used, pinned to a commit of <a href="https://github.com/jhuwit/gait-quality" class="external-link uri">https://github.com/jhuwit/gait-quality</a>, a fork of <a href="https://github.com/yonbrand/gait-quality" class="external-link uri">https://github.com/yonbrand/gait-quality</a> that differs only in packaging (upstream does not ship the top-level <code>models</code> and <code>regularity</code> modules its own code imports, so a non-editable install cannot build a model). Override it with the option <code>gaitquality.gait_quality</code> or <code>GAITQUALITY_GAIT_QUALITY</code>.</li>
+<li>
+<code>LICENSE.note</code> and <code>inst/COPYRIGHTS</code> record the terms of everything the package derives from or downloads. The upstream copyright holders are credited in <code>Authors@R</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="downloads-and-user-consent-0-3-0">Downloads and user consent<a class="anchor" aria-label="anchor" href="#downloads-and-user-consent-0-3-0"></a></h3>
+<ul><li>
+<code><a href="../reference/gq_download_weights.html">gq_download_weights()</a></code> gains <code>ask</code>, and <code><a href="../reference/gq_load_models.html">gq_load_models()</a></code>’s <code>download</code> now defaults to <code><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive()</a></code>: the 260 MB of weights are no longer fetched silently. Pass <code>download = TRUE</code> in a script.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-3-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-0"></a></h3>
+<ul><li>
+<code><a href="../reference/gaitquality.html">?gaitquality</a></code> now records that running is out of scope: the cadence and step-count heads are fitted for walking, and above walking cadences their predictions move opposite to the truth. The gait detector rejects almost all running windows, so this surfaces only when detection is bypassed. Analysis: <a href="https://github.com/muschellij2/temporal-step-supervision" class="external-link uri">https://github.com/muschellij2/temporal-step-supervision</a> (<code>docs/free_living_benchmark.md</code>, section 11).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fixes-0-3-0">Fixes<a class="anchor" aria-label="anchor" href="#fixes-0-3-0"></a></h3>
+<ul><li>Importing the Python pipeline no longer writes <code>__pycache__</code> into the installed package directory, which may be read-only.</li>
+<li>The examples that need Python and the weights now run only when <code>NOT_CRAN=true</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="upstream-fixes-carried-in-the-fork-0-3-0">Upstream fixes carried in the fork<a class="anchor" aria-label="anchor" href="#upstream-fixes-carried-in-the-fork-0-3-0"></a></h3>
+<p>These were found by this package’s tests and fixed in <code>jhuwit/gait-quality</code>:</p>
+<ul><li>
+<code>impute_missing()</code> built its grid from a <code>freq</code>, so a 30 Hz grid drifted and gained a sample (0.86 s per day on a microsecond index); it is now built from a period count.</li>
+<li>
+<code>impute_missing()</code> wrote into the array <code>Series.to_numpy()</code> returned, which raises under pandas 3 copy-on-write.</li>
+<li>
+<code>make_windows()</code> materialised every overlapping window (4.3 GB for a week at 30 Hz); it now returns a view.</li>
+<li>
+<code>models.weight_init()</code> needed <code>utils</code>, which imports the whole training stack (sklearn, pingouin, matplotlib, seaborn), for one seeding helper.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="gaitquality-020">gaitquality 0.2.0<a class="anchor" aria-label="anchor" href="#gaitquality-020"></a></h2>
 <ul><li>

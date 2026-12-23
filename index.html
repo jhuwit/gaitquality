@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Daily-Living Gait Quality and the Daily-Living Gait Index from Wrist Accelerometry">
-<meta name="description" content="Interfaces the ElderNet models of gait-quality &lt;https://github.com/yonbrand/gait-quality&gt; (Brand et al. (2026) &lt;doi:10.1038/s41746-026-02528-2&gt;) for wrist-worn accelerometer data: detects daily-living walking bouts and estimates gait speed, cadence, stride length, stride regularity and step count. Computes the 70 person-level gait metrics, five gait facets and the Daily-Living Gait Index of Brand et al. (2026) &lt;doi:10.64898/2026.12.07.26369816&gt;, adapted from &lt;https://github.com/yonbrand/daily-living-gait-aging&gt;. Reads device files, CSV files or data frames and processes them identically with the actipy Python module.">
-<meta property="og:description" content="Interfaces the ElderNet models of gait-quality &lt;https://github.com/yonbrand/gait-quality&gt; (Brand et al. (2026) &lt;doi:10.1038/s41746-026-02528-2&gt;) for wrist-worn accelerometer data: detects daily-living walking bouts and estimates gait speed, cadence, stride length, stride regularity and step count. Computes the 70 person-level gait metrics, five gait facets and the Daily-Living Gait Index of Brand et al. (2026) &lt;doi:10.64898/2026.12.07.26369816&gt;, adapted from &lt;https://github.com/yonbrand/daily-living-gait-aging&gt;. Reads device files, CSV files or data frames and processes them identically with the actipy Python module.">
+<meta name="description" content="Interfaces the ElderNet models of gait-quality &lt;https://github.com/yonbrand/gait-quality&gt; (Brand et al. (2026) &lt;doi:10.1038/s41746-026-02528-2&gt;) for wrist-worn accelerometer data: detects daily-living walking bouts and estimates gait speed, cadence, stride length, stride regularity and step count. Computes the 70 person-level gait metrics, five gait facets and the Daily-Living Gait Index of Brand et al. (2026) &lt;doi:10.64898/2026.12.07.26369816&gt;, adapted from &lt;https://github.com/yonbrand/daily-living-gait-aging&gt;. Reads device files, CSV files or data frames and processes them identically with the actipy Python module. The models and their weights are under an academic, non-commercial licence and are not distributed with this package: they are downloaded once the user accepts those terms.">
+<meta property="og:description" content="Interfaces the ElderNet models of gait-quality &lt;https://github.com/yonbrand/gait-quality&gt; (Brand et al. (2026) &lt;doi:10.1038/s41746-026-02528-2&gt;) for wrist-worn accelerometer data: detects daily-living walking bouts and estimates gait speed, cadence, stride length, stride regularity and step count. Computes the 70 person-level gait metrics, five gait facets and the Daily-Living Gait Index of Brand et al. (2026) &lt;doi:10.64898/2026.12.07.26369816&gt;, adapted from &lt;https://github.com/yonbrand/daily-living-gait-aging&gt;. Reads device files, CSV files or data frames and processes them identically with the actipy Python module. The models and their weights are under an academic, non-commercial licence and are not distributed with this package: they are downloaded once the user accepts those terms.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,9 +74,13 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"jhuwit/gaitquality"</span><span class="op">)</span></span></code></pre></div>
-<p>When loaded, <code>gaitquality</code> declares its Python requirements with <code><a href="https://rstudio.github.io/reticulate/reference/py_require.html" class="external-link">reticulate::py_require()</a></code>, and <code>reticulate</code> installs them with <code>uv</code> the first time. Only what prediction needs is installed: <code>actipy</code>, <code>torch</code>, <code>numpy</code>, <code>pandas</code>, <code>scipy</code> and <code>diptest</code> (none of the training stack). Reading device files needs Java. On Intel Macs, <code>torch&gt;=2.2,&lt;2.3</code>, <code>numpy&lt;2</code> and Python <code>&lt;3.13</code> are requested, as no newer <code>torch</code> is built for them; see <code><a href="reference/py_require_gaitquality.html">?py_require_gaitquality</a></code> to override any requirement.</p>
-<p>The six ElderNet models (about 270 MB) are downloaded the first time they are needed, from release <a href="https://github.com/yonbrand/daily-living-gait-aging/releases/tag/v1.0" class="external-link">v1.0 of daily-living-gait-aging</a> (the same files as gait-quality’s <code>weights/</code>), with an MD5 check, into <code><a href="reference/gq_weight_info.html">gq_weights_dir()</a></code>:</p>
+<p>The ElderNet models are under an academic, non-commercial licence and are not distributed with this package. Accept the terms once, and <code>gaitquality</code> fetches what it needs:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jhuwit/gaitquality" class="external-link">gaitquality</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/gaitquality_accept_license.html">gaitquality_accept_license</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>When loaded, <code>gaitquality</code> declares its Python requirements with <code><a href="https://rstudio.github.io/reticulate/reference/py_require.html" class="external-link">reticulate::py_require()</a></code>, and <code>reticulate</code> installs them with <code>uv</code> the first time. Only what prediction needs is installed: <code>actipy</code>, <code>torch</code>, <code>numpy</code>, <code>pandas</code>, <code>scipy</code>, <code>diptest</code> and <code>gait-quality</code> (none of the training stack). <code>gait-quality</code> is not on PyPI; it is installed from a pinned commit of <a href="https://github.com/jhuwit/gait-quality" class="external-link">jhuwit/gait-quality</a>, a fork of <a href="https://github.com/yonbrand/gait-quality" class="external-link">yonbrand/gait-quality</a> that differs only in packaging, and is added to the requirements only once the licence has been accepted. Reading device files needs Java. On Intel Macs, <code>torch&gt;=2.2,&lt;2.3</code>, <code>numpy&lt;2</code> and Python <code>&lt;3.13</code> are requested, as no newer <code>torch</code> is built for them; see <code><a href="reference/py_require_gaitquality.html">?py_require_gaitquality</a></code> to override any requirement.</p>
+<p>The six ElderNet models (about 260 MB) are downloaded the first time they are needed, from release <a href="https://github.com/yonbrand/daily-living-gait-aging/releases/tag/v1.0" class="external-link">v1.0 of daily-living-gait-aging</a> (the same files as gait-quality’s <code>weights/</code>), with an MD5 check, into <code><a href="reference/gq_weight_info.html">gq_weights_dir()</a></code>. In an interactive session you are asked first:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jhuwit/gaitquality" class="external-link">gaitquality</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/gq_weight_info.html">gq_weight_info</a></span><span class="op">(</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"model"</span>, <span class="st">"file"</span>, <span class="st">"size"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;            model                    file     size</span></span>
@@ -86,13 +90,13 @@
 <span><span class="co">#&gt; 4        cadence        cadence_model.pt 44770673</span></span>
 <span><span class="co">#&gt; 5    gait_length  stride_length_model.pt 44770673</span></span>
 <span><span class="co">#&gt; 6     regularity     regularity_model.pt 44768039</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/gq_download_weights.html">gq_download_weights</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># or let gaitquality() do it</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="gait-in-one-recording">Gait in one recording<a class="anchor" aria-label="anchor" href="#gait-in-one-recording"></a>
 </h2>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">file</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata/toy_wrist.csv.gz"</span>, package <span class="op">=</span> <span class="st">"gaitquality"</span><span class="op">)</span></span>
 <span><span class="va">out</span> <span class="op">=</span> <span class="fu"><a href="reference/gaitquality.html">gaitquality</a></span><span class="op">(</span><span class="va">file</span>, settings <span class="op">=</span> <span class="st">"gaitquality"</span>, sample_rate <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>                  device <span class="op">=</span> <span class="st">"cpu"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -138,7 +142,7 @@
 <h2 id="the-daily-living-gait-index">The Daily-Living Gait Index<a class="anchor" aria-label="anchor" href="#the-daily-living-gait-index"></a>
 </h2>
 <p>The DLGI needs multiday free-living recordings: the paper required at least three valid wear days (72 hours, with data in every hour of the day). The default <code>settings = "dlgi"</code> follows the paper’s extraction. For each person:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">files</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"recordings"</span>, pattern <span class="op">=</span> <span class="st">"[.]cwa$"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">models</span> <span class="op">=</span> <span class="fu"><a href="reference/gq_load_models.html">gq_load_models</a></span><span class="op">(</span><span class="op">)</span>                  <span class="co"># load once, use for every file</span></span>
 <span><span class="va">results</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">files</span>, <span class="va">gaitquality</span>, models <span class="op">=</span> <span class="va">models</span><span class="op">)</span></span>
@@ -146,7 +150,7 @@
 <span><span class="va">features</span> <span class="op">=</span> <span class="fu"><a href="reference/gq_features.html">gq_features</a></span><span class="op">(</span><span class="va">results</span><span class="op">)</span>            <span class="co"># one row per recording</span></span>
 <span><span class="va">scores</span> <span class="op">=</span> <span class="fu"><a href="reference/gq_dlgi.html">gq_dlgi</a></span><span class="op">(</span><span class="va">features</span><span class="op">)</span>                 <span class="co"># facet scores and the DLGI</span></span></code></pre></div>
 <p>The metrics are assigned to five facets, each scored by the first principal component of its standardized metrics, oriented so that higher is better; the DLGI is the weighted mean of the five facet scores:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="reference/gq_facet_metrics.html">gq_facet_metrics</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">name</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;             F1_gait_quantity F2_gait_bout_characteristics </span></span>
@@ -168,7 +172,7 @@
 </ul>
 <p>The signs of the facets follow the frozen MAP loadings of the paper (<code><a href="reference/gq_map_loadings.html">gq_map_loadings()</a></code>), as the paper did for NHANES, unless you give an <code>orient</code> column such as an in-clinic gait speed.</p>
 <p>The package includes the paper’s public demonstration data, metrics of 200 NHANES 2011-2014 adults, and reproduces the paper code’s scores for them:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">demo</span> <span class="op">=</span> <span class="fu"><a href="reference/gq_nhanes_demo.html">gq_nhanes_demo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">scores</span> <span class="op">=</span> <span class="fu"><a href="reference/gq_dlgi.html">gq_dlgi</a></span><span class="op">(</span><span class="va">demo</span>, id <span class="op">=</span> <span class="st">"seqn"</span>, age <span class="op">=</span> <span class="st">"age_at_visit"</span>, weights <span class="op">=</span> <span class="st">"nhanes"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">scores</span><span class="op">)</span></span>
@@ -273,11 +277,7 @@
 <p>The differences matter:</p>
 <ul>
 <li>
-<strong>cadence <code>max_mu</code></strong>: every regression head ends in <code>max_mu * sigmoid(x)</code>, and <code>max_mu</code> is not stored in the checkpoint. gait-quality documents 150 as the value the cadence model was trained with and 160 as a historical error; the DLGI paper’s extraction used
-<ol start="160" style="list-style-type: decimal">
-<li>Both settings use 150 here: against video-annotated steps (OxWalk) and the INDIP reference of Mobilise-D, 160 makes every cadence about 7.7 steps/min (6.7%) too high and 150 is close to unbiased (daily-living-gait-aging issue #1). For the DLGI this hardly matters: the change rescales cadence and stride length (from speed and cadence), which standardization within a cohort removes, except in 2 of the 70 metrics (their histogram entropies, which use fixed bins). <code>gaitquality(cadence_max_mu = 160)</code> reproduces the paper’s extraction exactly.</li>
-</ol>
-</li>
+<strong>cadence <code>max_mu</code></strong>: every regression head ends in <code>max_mu * sigmoid(x)</code>, and <code>max_mu</code> is not stored in the checkpoint. gait-quality documents 150 as the value the cadence model was trained with and 160 as a historical error; the DLGI paper’s extraction used 160. Both settings use 150 here: against video-annotated steps (OxWalk) and the INDIP reference of Mobilise-D, 160 makes every cadence about 7.7 steps/min (6.7%) too high and 150 is close to unbiased (daily-living-gait-aging issue #1). For the DLGI this hardly matters: the change rescales cadence and stride length (from speed and cadence), which standardization within a cohort removes, except in 2 of the 70 metrics (their histogram entropies, which use fixed bins). <code>gaitquality(cadence_max_mu = 160)</code> reproduces the paper’s extraction exactly.</li>
 <li>
 <strong>static threshold cap</strong>: windows too still to be walking are skipped by an Otsu threshold of the window variance. Without a cap, a recording that is mostly walking loses walking windows: on the toy recording the <code>"dlgi"</code> settings find 3 bouts (5.1 min) instead of 6 (7.8 min). This matters for short recordings, not multiday free-living ones.</li>
 </ul>
@@ -286,7 +286,16 @@
 <div class="section level2">
 <h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
 </h2>
-<p><code>gaitquality</code> is under the University of Oxford <a href="LICENSE.html">Academic Use Licence</a>, as gait-quality, ElderNet and the <code>ssl-wearables</code> model it builds on are: it is for academic research, not for consumer or commercial use. The ElderNet weights that <code>gaitquality</code> downloads are under the same licence. Code adapted from daily-living-gait-aging is under the MIT licence; see <a href="inst/COPYRIGHTS">inst/COPYRIGHTS</a>.</p>
+<p><code>gaitquality</code> itself is under the <a href="LICENSE.html">MIT licence</a> and bundles no code or data whose licence restricts use.</p>
+<p>Two things it <em>downloads</em> are restricted, and both are under the University of Oxford Academic Use Licence — academic, non-commercial research only:</p>
+<ul>
+<li>the <code>gait-quality</code> Python package, which holds the ElderNet architecture, strict checkpoint loading, preprocessing and gait detection; and</li>
+<li>the six ElderNet model weight files.</li>
+</ul>
+<p>Neither ships with this package. <code>gaitquality</code> fetches them only after you accept those terms:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/gaitquality_accept_license.html">gaitquality_accept_license</a></span><span class="op">(</span><span class="op">)</span>     <span class="co"># asks, then remembers</span></span></code></pre></div>
+<p>In a script or on a cluster, set <code>GAITQUALITY_ACCEPT_LICENSE=true</code> instead. The full terms of everything <code>gaitquality</code> derives from or downloads are in <a href="LICENSE.note">LICENSE.note</a> and <a href="inst/COPYRIGHTS">inst/COPYRIGHTS</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
@@ -306,7 +315,7 @@
 <h2 data-toc-skip>License</h2>
 <ul class="list-unstyled">
 <li><a href="LICENSE.html">Full license</a></li>
-<li><small>file <a href="LICENSE-text.html">LICENSE</a></small></li>
+<li><small><a href="https://opensource.org/licenses/mit-license.php" class="external-link">MIT</a> + file <a href="LICENSE-text.html">LICENSE</a></small></li>
 </ul>
 </div>
 
@@ -321,7 +330,8 @@
 <div class="developers">
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
-<li>John Muschelli <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0001-6469-1750" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
+<li>John Muschelli <br><small class="roles"> Author, maintainer, copyright holder </small> <a href="https://orcid.org/0000-0001-6469-1750" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
+<li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>
 

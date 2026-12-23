@@ -13,7 +13,7 @@ gq_download_weights() if download = TRUE."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@ a partially random model.  Missing weights are downloaded with
 <span>  cadence_max_mu <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  settings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dlgi"</span>, <span class="st">"gaitquality"</span><span class="op">)</span>,</span>
 <span>  device <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  download <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  download <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -88,7 +88,9 @@ if available, else <code>cpu</code>.</p></dd>
 
 
 <dt id="arg-download">download<a class="anchor" aria-label="anchor" href="#arg-download"></a></dt>
-<dd><p>download missing weights.</p></dd>
+<dd><p>download missing weights.  By default only in an
+interactive session, where <code><a href="gq_download_weights.html">gq_download_weights()</a></code> asks first; in a
+script, download them yourself or pass <code>download = TRUE</code>.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>

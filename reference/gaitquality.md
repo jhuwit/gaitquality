@@ -248,6 +248,18 @@ them can be changed with the arguments below.
   `min_wear_hours`, and edge days dropped only from recordings spanning
   3 or more days. Suited to short recordings.
 
+## Running
+
+Running is out of scope. The cadence and step-count heads are fitted for
+walking, and on external data with foot-switch ground truth their
+predictions track the truth at walking cadences and then fall away as
+true cadence rises into running – far enough that a faster runner can be
+reported with a lower cadence than a slower one. In normal use the gait
+detector rejects almost all running windows, so running contributes
+little to a result; this describes what the heads report when detection
+is bypassed. Analysis:
+<https://github.com/muschellij2/temporal-step-supervision>.
+
 ## Times
 
 Device time stamps are kept (the upstream code rebuilt them from the
@@ -259,9 +271,11 @@ zone; for files, times are clock times labelled `"UTC"`.
 ## Examples
 
 ``` r
-# \donttest{
-file = system.file("extdata/toy_wrist.csv.gz", package = "gaitquality")
-if (gaitquality_check()) {
+# Not run on CRAN: this needs the Python stack and the ElderNet weights,
+# which are downloaded on first use (about 260 MB) under a licence the
+# user has to accept; see gaitquality_accept_license().
+if (Sys.getenv("NOT_CRAN") == "true" && gaitquality_check()) {
+  file = system.file("extdata/toy_wrist.csv.gz", package = "gaitquality")
   out = gaitquality(file, settings = "gaitquality", sample_rate = 100,
                     device = "cpu")
   out
@@ -269,34 +283,4 @@ if (gaitquality_check()) {
 }
 #> Downloading uv...
 #> Done!
-#> Downloading ElderNet weights to /home/runner/.cache/R/gaitquality
-#>   bout_id          start_time            end_time day duration_sec n_windows
-#> 1       1 2020-01-01 00:00:20 2020-01-01 00:00:38   0           19        10
-#> 2       2 2020-01-01 00:00:50 2020-01-01 00:05:41   0          292       283
-#> 3       3 2020-01-01 00:06:27 2020-01-01 00:07:38   0           72        63
-#> 4       4 2020-01-01 00:09:06 2020-01-01 00:09:40   0           35        26
-#> 5       5 2020-01-01 00:09:50 2020-01-01 00:10:01   0           12         3
-#> 6       6 2020-01-01 00:10:55 2020-01-01 00:11:34   0           40        31
-#>   total_steps     speed   cadence gait_length gait_length_indirect
-#> 1          21 0.7263484  82.99786   0.8735545            1.0501693
-#> 2         526 1.1114089 109.03191   1.2345525            1.2232114
-#> 3         115 0.9469527  97.64156   1.1324421            1.1637905
-#> 4          51 0.9678334  98.04493   1.0970629            1.1845590
-#> 5          19 1.0651917 102.74490   1.1362264            1.2440814
-#> 6          60 0.3476646  87.67081   0.9855118            0.4758683
-#>   regularity_eldernet regularity_sp  entropy  dom_freq     psd_amp psd_width
-#> 1           0.2247227    0.19221421 1.241292 1.6406250 0.003243911 0.4687500
-#> 2           0.7167995    0.44251444 1.964322 1.8750000 0.057762494 0.3515625
-#> 3           0.5678246    0.61674698 1.385244 1.6406250 0.032377957 0.2343750
-#> 4           0.4584419    0.08990784 1.349686 1.6406250 0.011778582 0.5859375
-#> 5           0.5870266    0.56671448 1.413458 0.8203125 0.011880243 0.2343750
-#> 6           0.1193956    0.25194606 1.784558 1.5234375 0.002262118 0.3515625
-#>     psd_slope pa_amplitude pa_variability arm_swing_amplitude
-#> 1 0.006920344     1.006878     0.05833977           0.1492542
-#> 2 0.164302204     1.085343     0.24390306           0.7474565
-#> 3 0.138145950     1.013056     0.11262174           0.3865768
-#> 4 0.020102113     1.030028     0.13180772           0.3102386
-#> 5 0.050689035     1.037547     0.10927583           0.2796185
-#> 6 0.006434468     1.004167     0.04812555           0.1378128
-# }
 ```

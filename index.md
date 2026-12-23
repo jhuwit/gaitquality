@@ -38,21 +38,37 @@ numbers that are wrong (from gait-quality):
 remotes::install_github("jhuwit/gaitquality")
 ```
 
+The ElderNet models are under an academic, non-commercial licence and
+are not distributed with this package. Accept the terms once, and
+`gaitquality` fetches what it needs:
+
+``` r
+
+library(gaitquality)
+gaitquality_accept_license()
+```
+
 When loaded, `gaitquality` declares its Python requirements with
 [`reticulate::py_require()`](https://rstudio.github.io/reticulate/reference/py_require.html),
 and `reticulate` installs them with `uv` the first time. Only what
 prediction needs is installed: `actipy`, `torch`, `numpy`, `pandas`,
-`scipy` and `diptest` (none of the training stack). Reading device files
-needs Java. On Intel Macs, `torch>=2.2,<2.3`, `numpy<2` and Python
-`<3.13` are requested, as no newer `torch` is built for them; see
+`scipy`, `diptest` and `gait-quality` (none of the training stack).
+`gait-quality` is not on PyPI; it is installed from a pinned commit of
+[jhuwit/gait-quality](https://github.com/jhuwit/gait-quality), a fork of
+[yonbrand/gait-quality](https://github.com/yonbrand/gait-quality) that
+differs only in packaging, and is added to the requirements only once
+the licence has been accepted. Reading device files needs Java. On Intel
+Macs, `torch>=2.2,<2.3`, `numpy<2` and Python `<3.13` are requested, as
+no newer `torch` is built for them; see
 [`?py_require_gaitquality`](https://jhuwit.github.io/gaitquality/reference/py_require_gaitquality.md)
 to override any requirement.
 
-The six ElderNet models (about 270 MB) are downloaded the first time
+The six ElderNet models (about 260 MB) are downloaded the first time
 they are needed, from release [v1.0 of
 daily-living-gait-aging](https://github.com/yonbrand/daily-living-gait-aging/releases/tag/v1.0)
 (the same files as gait-quality’s `weights/`), with an MD5 check, into
-[`gq_weights_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md):
+[`gq_weights_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md).
+In an interactive session you are asked first:
 
 ``` r
 
@@ -262,17 +278,16 @@ The differences matter:
 - **cadence `max_mu`**: every regression head ends in
   `max_mu * sigmoid(x)`, and `max_mu` is not stored in the checkpoint.
   gait-quality documents 150 as the value the cadence model was trained
-  with and 160 as a historical error; the DLGI paper’s extraction used
-  160. Both settings use 150 here: against video-annotated steps
-       (OxWalk) and the INDIP reference of Mobilise-D, 160 makes every
-       cadence about 7.7 steps/min (6.7%) too high and 150 is close to
-       unbiased (daily-living-gait-aging issue \#1). For the DLGI this
-       hardly matters: the change rescales cadence and stride length
-       (from speed and cadence), which standardization within a cohort
-       removes, except in 2 of the 70 metrics (their histogram
-       entropies, which use fixed bins).
-       `gaitquality(cadence_max_mu = 160)` reproduces the paper’s
-       extraction exactly.
+  with and 160 as a historical error; the DLGI paper’s extraction
+  used 160. Both settings use 150 here: against video-annotated steps
+  (OxWalk) and the INDIP reference of Mobilise-D, 160 makes every
+  cadence about 7.7 steps/min (6.7%) too high and 150 is close to
+  unbiased (daily-living-gait-aging issue \#1). For the DLGI this hardly
+  matters: the change rescales cadence and stride length (from speed and
+  cadence), which standardization within a cohort removes, except in 2
+  of the 70 metrics (their histogram entropies, which use fixed bins).
+  `gaitquality(cadence_max_mu = 160)` reproduces the paper’s extraction
+  exactly.
 - **static threshold cap**: windows too still to be walking are skipped
   by an Otsu threshold of the window variance. Without a cap, a
   recording that is mostly walking loses walking windows: on the toy
@@ -288,13 +303,31 @@ shorter.
 
 ## Licence
 
-`gaitquality` is under the University of Oxford [Academic Use
-Licence](https://jhuwit.github.io/gaitquality/LICENSE.md), as
-gait-quality, ElderNet and the `ssl-wearables` model it builds on are:
-it is for academic research, not for consumer or commercial use. The
-ElderNet weights that `gaitquality` downloads are under the same
-licence. Code adapted from daily-living-gait-aging is under the MIT
-licence; see
+`gaitquality` itself is under the [MIT
+licence](https://jhuwit.github.io/gaitquality/LICENSE.md) and bundles no
+code or data whose licence restricts use.
+
+Two things it *downloads* are restricted, and both are under the
+University of Oxford Academic Use Licence — academic, non-commercial
+research only:
+
+- the `gait-quality` Python package, which holds the ElderNet
+  architecture, strict checkpoint loading, preprocessing and gait
+  detection; and
+- the six ElderNet model weight files.
+
+Neither ships with this package. `gaitquality` fetches them only after
+you accept those terms:
+
+``` r
+
+gaitquality_accept_license()     # asks, then remembers
+```
+
+In a script or on a cluster, set `GAITQUALITY_ACCEPT_LICENSE=true`
+instead. The full terms of everything `gaitquality` derives from or
+downloads are in
+[LICENSE.note](https://jhuwit.github.io/gaitquality/LICENSE.note) and
 [inst/COPYRIGHTS](https://jhuwit.github.io/gaitquality/inst/COPYRIGHTS).
 
 ## Citation

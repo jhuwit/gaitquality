@@ -1,5 +1,82 @@
 # Changelog
 
+## gaitquality 0.3.0
+
+### Licensing and distribution
+
+- The package is now under the **MIT licence** instead of the University
+  of Oxford Academic Use Licence. The ElderNet model architecture,
+  strict checkpoint loading, preprocessing and gait detection are no
+  longer vendored in `inst/python/`: they come from the `gait-quality`
+  Python package, which is installed from GitHub at first use. Nothing
+  whose licence restricts use is distributed with `gaitquality` any
+  more.
+- [`gaitquality_accept_license()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_accept_license.md)
+  records that you accept the Oxford Academic Use Licence (academic,
+  non-commercial research only), which covers both the `gait-quality`
+  package and the ElderNet weights. Until you do, `gaitquality` does not
+  add `gait-quality` to the Python requirements and does not download
+  the weights; in an interactive session it asks the first time it needs
+  them. Set `GAITQUALITY_ACCEPT_LICENSE=true` in a script or on a
+  cluster.
+  [`gq_license_accepted()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_accept_license.md)
+  reports the current state.
+- [`gq_gait_quality_spec()`](https://jhuwit.github.io/gaitquality/reference/gq_gait_quality_spec.md)
+  gives the pip requirement used, pinned to a commit of
+  <https://github.com/jhuwit/gait-quality>, a fork of
+  <https://github.com/yonbrand/gait-quality> that differs only in
+  packaging (upstream does not ship the top-level `models` and
+  `regularity` modules its own code imports, so a non-editable install
+  cannot build a model). Override it with the option
+  `gaitquality.gait_quality` or `GAITQUALITY_GAIT_QUALITY`.
+- `LICENSE.note` and `inst/COPYRIGHTS` record the terms of everything
+  the package derives from or downloads. The upstream copyright holders
+  are credited in `Authors@R`.
+
+### Downloads and user consent
+
+- [`gq_download_weights()`](https://jhuwit.github.io/gaitquality/reference/gq_download_weights.md)
+  gains `ask`, and
+  [`gq_load_models()`](https://jhuwit.github.io/gaitquality/reference/gq_load_models.md)’s
+  `download` now defaults to
+  [`interactive()`](https://rdrr.io/r/base/interactive.html): the 260 MB
+  of weights are no longer fetched silently. Pass `download = TRUE` in a
+  script.
+
+### Documentation
+
+- [`?gaitquality`](https://jhuwit.github.io/gaitquality/reference/gaitquality.md)
+  now records that running is out of scope: the cadence and step-count
+  heads are fitted for walking, and above walking cadences their
+  predictions move opposite to the truth. The gait detector rejects
+  almost all running windows, so this surfaces only when detection is
+  bypassed. Analysis:
+  <https://github.com/muschellij2/temporal-step-supervision>
+  (`docs/free_living_benchmark.md`, section 11).
+
+### Fixes
+
+- Importing the Python pipeline no longer writes `__pycache__` into the
+  installed package directory, which may be read-only.
+- The examples that need Python and the weights now run only when
+  `NOT_CRAN=true`.
+
+### Upstream fixes carried in the fork
+
+These were found by this package’s tests and fixed in
+`jhuwit/gait-quality`:
+
+- `impute_missing()` built its grid from a `freq`, so a 30 Hz grid
+  drifted and gained a sample (0.86 s per day on a microsecond index);
+  it is now built from a period count.
+- `impute_missing()` wrote into the array `Series.to_numpy()` returned,
+  which raises under pandas 3 copy-on-write.
+- `make_windows()` materialised every overlapping window (4.3 GB for a
+  week at 30 Hz); it now returns a view.
+- `models.weight_init()` needed `utils`, which imports the whole
+  training stack (sklearn, pingouin, matplotlib, seaborn), for one
+  seeding helper.
+
 ## gaitquality 0.2.0
 
 - `settings = "dlgi"` now uses cadence `max_mu` 150, the value the

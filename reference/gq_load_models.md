@@ -14,7 +14,7 @@ gq_load_models(
   cadence_max_mu = NULL,
   settings = c("dlgi", "gaitquality"),
   device = NULL,
-  download = TRUE,
+  download = interactive(),
   verbose = TRUE
 )
 ```
@@ -50,7 +50,11 @@ gq_load_models(
 
 - download:
 
-  download missing weights.
+  download missing weights. By default only in an interactive session,
+  where
+  [`gq_download_weights()`](https://jhuwit.github.io/gaitquality/reference/gq_download_weights.md)
+  asks first; in a script, download them yourself or pass
+  `download = TRUE`.
 
 - verbose:
 

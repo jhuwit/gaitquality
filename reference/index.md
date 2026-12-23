@@ -5,6 +5,10 @@
 - [`gaitquality()`](https://jhuwit.github.io/gaitquality/reference/gaitquality.md)
   : Estimate Daily-Living Gait from Wrist Accelerometry
 
+- [`gaitquality_accept_license()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_accept_license.md)
+  [`gq_license_accepted()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_accept_license.md)
+  : Accept the Academic Use Licence of the ElderNet Components
+
 - [`have_gaitquality()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_setup.md)
   [`gaitquality_check()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_setup.md)
   [`gaitquality_versions()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_setup.md)
@@ -25,6 +29,11 @@
 
 - [`gq_features()`](https://jhuwit.github.io/gaitquality/reference/gq_features.md)
   : Person-Level Gait Metrics
+
+- [`gq_gait_quality_spec()`](https://jhuwit.github.io/gaitquality/reference/gq_gait_quality_spec.md)
+  :
+
+  The `gait-quality` Python Requirement
 
 - [`gq_load_models()`](https://jhuwit.github.io/gaitquality/reference/gq_load_models.md)
   : Load the ElderNet Models
