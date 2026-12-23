@@ -17,9 +17,11 @@ jobs:
       # See R-CMD-check.yaml: without this the tests that need the ElderNet
       # models skip, and coverage would not reflect the pipeline at all.
       GAITQUALITY_ACCEPT_LICENSE: true
-      # Keep the weights in the workspace so they can be cached, and so every
-      # OS uses the same path (R_user_dir differs on each).
-      GAITQUALITY_WEIGHTS_DIR: ${{ github.workspace }}/eldernet-weights
+      # Outside the checkout, or R CMD check reports a non-standard
+      # directory at top level and R CMD build would sweep 260 MB of weights
+      # into the tarball. runner.temp is cacheable and the same on every OS,
+      # unlike R_user_dir.
+      GAITQUALITY_WEIGHTS_DIR: ${{ runner.temp }}/eldernet-weights
 
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +43,7 @@ jobs:
       - name: Cache ElderNet weights
         uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/eldernet-weights
+          path: ${{ runner.temp }}/eldernet-weights
           key: eldernet-weights-v1.0
 
       - name: Download ElderNet weights
