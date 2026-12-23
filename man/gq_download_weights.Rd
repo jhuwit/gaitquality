@@ -8,6 +8,7 @@ gq_download_weights(
   weights_dir = gq_weights_dir(),
   models = gq_weight_info()$model,
   overwrite = FALSE,
+  ask = interactive(),
   ...
 )
 }
@@ -17,6 +18,10 @@ gq_download_weights(
 \item{models}{which models to download; by default all six.}
 
 \item{overwrite}{download even if a file with the right MD5 sum exists.}
+
+\item{ask}{ask for confirmation before downloading, in an interactive
+session.  Accepting the Academic Use Licence is asked for separately and
+is always required; see \code{\link[=gaitquality_accept_license]{gaitquality_accept_license()}}.}
 
 \item{...}{additional arguments passed to \code{\link[curl:curl_download]{curl::curl_download()}}}
 }

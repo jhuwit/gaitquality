@@ -8,7 +8,10 @@
 \usage{
 py_require_gaitquality(...)
 
-gaitquality_python_packages(platform = gq_platform())
+gaitquality_python_packages(
+  platform = gq_platform(),
+  gait_quality = gq_license_accepted()
+)
 
 gaitquality_python_version(platform = gq_platform())
 }
@@ -17,6 +20,10 @@ gaitquality_python_version(platform = gq_platform())
 
 \item{platform}{one of \code{"arm_mac"}, \code{"intel_mac"}, \code{"windows"} or
 \code{"linux"}; by default, the platform of the running R.}
+
+\item{gait_quality}{include the \code{gait-quality} requirement.  By default,
+only once its licence has been accepted; see
+\code{\link[=gaitquality_accept_license]{gaitquality_accept_license()}}.}
 }
 \value{
 The result of \code{\link[reticulate:py_require]{reticulate::py_require()}}, invisibly.
@@ -24,14 +31,21 @@ The result of \code{\link[reticulate:py_require]{reticulate::py_require()}}, inv
 \description{
 Declares the Python packages \code{gaitquality} needs for prediction with
 \code{\link[reticulate:py_require]{reticulate::py_require()}}: \code{actipy} (reading device files and
-processing), \code{torch}, \code{numpy}, \code{pandas}, \code{scipy} and \code{diptest} (the
-Hartigan dip statistic of the DLGI).  Nothing for training is installed.
+processing), \code{torch}, \code{numpy}, \code{pandas}, \code{scipy}, \code{diptest} (the
+Hartigan dip statistic of the DLGI) and \code{gait-quality}, which holds the
+ElderNet models.  Nothing for training is installed.
 }
 \details{
-Requirements are left unpinned so that \code{uv} installs the newest versions
-that the platform has wheels for, except on Intel (x86_64) macOS,
-including R under Rosetta: the last \code{torch} built for Intel Macs is
-2.2.x, which needs \code{numpy < 2} and Python 3.8-3.12, so
+\code{gait-quality} is not on PyPI and is not bundled with this package: it is
+under the University of Oxford Academic Use Licence, which allows academic,
+non-commercial research only, so it is installed from GitHub at first use
+and only after you accept those terms with
+\code{\link[=gaitquality_accept_license]{gaitquality_accept_license()}}.  See \code{\link[=gq_gait_quality_spec]{gq_gait_quality_spec()}}.
+
+The remaining requirements are left unpinned so that \code{uv} installs the
+newest versions that the platform has wheels for, except on Intel
+(x86_64) macOS, including R under Rosetta: the last \code{torch} built for
+Intel Macs is 2.2.x, which needs \code{numpy < 2} and Python 3.8-3.12, so
 \verb{torch>=2.2,<2.3}, \code{numpy<2} and Python \verb{<3.13} are requested.  The
 platform is taken from the architecture of the running R
 (\code{R.version$arch}), since Python must match it.
@@ -39,10 +53,12 @@ platform is taken from the architecture of the running R
 Any requirement can be overridden, before \code{gaitquality} is loaded, with
 the options (or environment variables) \code{gaitquality.torch}
 (\code{GAITQUALITY_TORCH}), \code{gaitquality.numpy} (\code{GAITQUALITY_NUMPY}),
-\code{gaitquality.actipy} (\code{GAITQUALITY_ACTIPY}) and
+\code{gaitquality.actipy} (\code{GAITQUALITY_ACTIPY}),
+\code{gaitquality.gait_quality} (\code{GAITQUALITY_GAIT_QUALITY}) and
 \code{gaitquality.python_version} (\code{GAITQUALITY_PYTHON_VERSION}).
 }
 \examples{
 gaitquality_python_packages()
 gaitquality_python_version()
+gq_gait_quality_spec()
 }

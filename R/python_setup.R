@@ -2,14 +2,21 @@
 #'
 #' Declares the Python packages `gaitquality` needs for prediction with
 #' [reticulate::py_require()]: `actipy` (reading device files and
-#' processing), `torch`, `numpy`, `pandas`, `scipy` and `diptest` (the
-#' Hartigan dip statistic of the DLGI).  Nothing for training is installed.
+#' processing), `torch`, `numpy`, `pandas`, `scipy`, `diptest` (the
+#' Hartigan dip statistic of the DLGI) and `gait-quality`, which holds the
+#' ElderNet models.  Nothing for training is installed.
 #'
 #' @details
-#' Requirements are left unpinned so that `uv` installs the newest versions
-#' that the platform has wheels for, except on Intel (x86_64) macOS,
-#' including R under Rosetta: the last `torch` built for Intel Macs is
-#' 2.2.x, which needs `numpy < 2` and Python 3.8-3.12, so
+#' `gait-quality` is not on PyPI and is not bundled with this package: it is
+#' under the University of Oxford Academic Use Licence, which allows academic,
+#' non-commercial research only, so it is installed from GitHub at first use
+#' and only after you accept those terms with
+#' [gaitquality_accept_license()].  See [gq_gait_quality_spec()].
+#'
+#' The remaining requirements are left unpinned so that `uv` installs the
+#' newest versions that the platform has wheels for, except on Intel
+#' (x86_64) macOS, including R under Rosetta: the last `torch` built for
+#' Intel Macs is 2.2.x, which needs `numpy < 2` and Python 3.8-3.12, so
 #' `torch>=2.2,<2.3`, `numpy<2` and Python `<3.13` are requested.  The
 #' platform is taken from the architecture of the running R
 #' (`R.version$arch`), since Python must match it.
@@ -17,7 +24,8 @@
 #' Any requirement can be overridden, before `gaitquality` is loaded, with
 #' the options (or environment variables) `gaitquality.torch`
 #' (`GAITQUALITY_TORCH`), `gaitquality.numpy` (`GAITQUALITY_NUMPY`),
-#' `gaitquality.actipy` (`GAITQUALITY_ACTIPY`) and
+#' `gaitquality.actipy` (`GAITQUALITY_ACTIPY`),
+#' `gaitquality.gait_quality` (`GAITQUALITY_GAIT_QUALITY`) and
 #' `gaitquality.python_version` (`GAITQUALITY_PYTHON_VERSION`).
 #'
 #' @param ... arguments to pass to [reticulate::py_require()]
@@ -27,6 +35,7 @@
 #' @examples
 #' gaitquality_python_packages()
 #' gaitquality_python_version()
+#' gq_gait_quality_spec()
 py_require_gaitquality = function(...) {
   reticulate::py_require(
     gaitquality_python_packages(),
@@ -57,11 +66,48 @@ gq_platform = function(sysname = Sys.info()[["sysname"]],
   "linux"
 }
 
+#' The `gait-quality` Python Requirement
+#'
+#' The pip requirement for `gait-quality`, the Python package holding the
+#' ElderNet model architecture, strict checkpoint loading, preprocessing and
+#' gait detection.  It is pinned to a commit of
+#' <https://github.com/jhuwit/gait-quality>, a fork of
+#' <https://github.com/yonbrand/gait-quality> that differs only in packaging:
+#' upstream declares the `gait_quality` and `pipelines` packages but not the
+#' top-level `models` and `regularity` modules they import, so a
+#' non-editable install cannot build a model.
+#'
+#' `gait-quality` is under the University of Oxford Academic Use Licence and
+#' is therefore not redistributed with `gaitquality`; it is installed from
+#' GitHub, and only once you have accepted those terms with
+#' [gaitquality_accept_license()].
+#'
+#' Override it with the option `gaitquality.gait_quality` or the environment
+#' variable `GAITQUALITY_GAIT_QUALITY`, e.g. to point at your own checkout.
+#'
+#' @return A length-one character vector: a pip requirement specifier.
+#' @export
+#' @examples
+#' gq_gait_quality_spec()
+gq_gait_quality_spec = function() {
+  gq_option(
+    "gait_quality",
+    paste0("gait-quality @ git+https://github.com/jhuwit/gait-quality@",
+           gq_gait_quality_commit())
+  )
+}
+
+gq_gait_quality_commit = function() "381d6518804f7975affb306e4cbd78504e4ccf35"
+
 #' @export
 #' @rdname py_require_gaitquality
 #' @param platform one of `"arm_mac"`, `"intel_mac"`, `"windows"` or
 #' `"linux"`; by default, the platform of the running R.
-gaitquality_python_packages = function(platform = gq_platform()) {
+#' @param gait_quality include the `gait-quality` requirement.  By default,
+#' only once its licence has been accepted; see
+#' [gaitquality_accept_license()].
+gaitquality_python_packages = function(platform = gq_platform(),
+                                       gait_quality = gq_license_accepted()) {
   intel_mac = identical(platform, "intel_mac")
   c(
     gq_option("actipy", "actipy>=3.8.3"),
@@ -69,7 +115,8 @@ gaitquality_python_packages = function(platform = gq_platform()) {
     gq_option("numpy", if (intel_mac) "numpy<2" else "numpy"),
     "pandas",
     "scipy",
-    "diptest"
+    "diptest",
+    if (isTRUE(gait_quality)) gq_gait_quality_spec()
   )
 }
 
@@ -83,22 +130,22 @@ gaitquality_python_version = function(platform = gq_platform()) {
 }
 
 gq_modules = function() {
-  c("torch", "actipy", "pandas", "numpy", "scipy", "diptest")
+  c("torch", "actipy", "pandas", "numpy", "scipy", "diptest", "gait_quality")
 }
 
 #' Check the Python Modules for `gaitquality`
 #'
 #' @return `have_gaitquality` and `gaitquality_check` return a logical value:
-#' whether `torch`, `actipy`, `pandas`, `numpy`, `scipy` and `diptest` are
-#' available (and, for `gaitquality_check`, the pipeline can be imported).
-#' `gaitquality_versions` returns the versions of these modules.
+#' whether `torch`, `actipy`, `pandas`, `numpy`, `scipy`, `diptest` and
+#' `gait_quality` are available (and, for `gaitquality_check`, the pipeline
+#' can be imported).  `gaitquality_versions` returns the versions of these
+#' modules.
 #' @export
 #' @rdname gaitquality_setup
 #' @examples
-#' \donttest{
-#' if (gaitquality_check()) {
+#' # Needs the Python stack, so it is not run on CRAN.
+#' if (Sys.getenv("NOT_CRAN") == "true" && gaitquality_check()) {
 #'   gaitquality_versions()
-#' }
 #' }
 have_gaitquality = function() {
   all(vapply(gq_modules(), reticulate::py_module_available, logical(1)))
@@ -120,7 +167,10 @@ gaitquality_versions = function() {
   # importlib.metadata starts Python (and its py_require() environment) if
   # needed; reticulate::py_list_packages() fails before Python has started
   md = reticulate::import("importlib.metadata", convert = TRUE)
-  vapply(gq_modules(), function(m) {
+  dist = c(torch = "torch", actipy = "actipy", pandas = "pandas",
+           numpy = "numpy", scipy = "scipy", diptest = "diptest",
+           gait_quality = "gait-quality")
+  vapply(dist, function(m) {
     tryCatch(as.character(md$version(m)), error = function(e) NA_character_)
   }, character(1))
 }
@@ -129,9 +179,18 @@ gaitquality_versions = function() {
 #'
 #' @param convert passed to [reticulate::import_from_path()]
 #'
+#' @details Python is told not to write byte code while the module is
+#' imported, so that no `__pycache__` appears inside the installed package;
+#' a package directory in the R library may be read-only, and writing there
+#' is not something a package should do.
+#'
 #' @return The Python module in `inst/python/gaitquality_pipeline.py`
 #' @export
 gq_pipeline = function(convert = FALSE) {
+  sys = reticulate::import("sys", convert = TRUE)
+  old = sys$dont_write_bytecode
+  sys$dont_write_bytecode = TRUE
+  on.exit(try(sys$dont_write_bytecode <- old, silent = TRUE), add = TRUE)
   reticulate::import_from_path(
     "gaitquality_pipeline",
     path = system.file("python", package = "gaitquality", mustWork = TRUE),

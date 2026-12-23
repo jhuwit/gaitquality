@@ -9,7 +9,7 @@ gq_load_models(
   cadence_max_mu = NULL,
   settings = c("dlgi", "gaitquality"),
   device = NULL,
-  download = TRUE,
+  download = interactive(),
   verbose = TRUE
 )
 }
@@ -31,7 +31,9 @@ the model was trained with); the extraction behind the DLGI paper used
 \item{device}{\code{torch} device, e.g. \code{"cpu"} or \code{"cuda"}.  If \code{NULL}, \code{cuda}
 if available, else \code{cpu}.}
 
-\item{download}{download missing weights.}
+\item{download}{download missing weights.  By default only in an
+interactive session, where \code{\link[=gq_download_weights]{gq_download_weights()}} asks first; in a
+script, download them yourself or pass \code{download = TRUE}.}
 
 \item{verbose}{print progress messages.}
 }

@@ -132,160 +132,118 @@ def settings_for(preset: str = "dlgi", **overrides) -> Dict[str, Any]:
 
 
 # ==========================================================================
-# Model (ElderNet = ssl-wearables ResNet-18 backbone + three FC layers + head)
+# ElderNet models, preprocessing and gait detection: gait-quality
 # ==========================================================================
+# None of this is reimplemented here. The ElderNet architecture (the
+# ssl-wearables ResNet-18 backbone), strict checkpoint loading, the
+# preprocessing chain and the gait detector belong to `gait-quality`, which is
+# under the University of Oxford Academic Use Licence and is therefore not
+# redistributed with this package. It is installed from GitHub at run time by
+# py_require_gaitquality(); see gq_gait_quality_spec() on the R side.
+_GQ_INSTALL_HINT = (
+    "The Python package `gait-quality` is not installed. It holds the ElderNet "
+    "models and is fetched from GitHub rather than shipped with `gaitquality`, "
+    "because it is under the University of Oxford Academic Use Licence "
+    "(academic, non-commercial research only). In R, run "
+    "gaitquality::gaitquality_accept_license() and restart R, or install it "
+    "yourself with: pip install "
+    "'gait-quality @ git+https://github.com/jhuwit/gait-quality'"
+)
+
+
+def _gq_import(name: str):
+    """Import a module of the upstream `gait_quality` package."""
+    import importlib
+    try:
+        return importlib.import_module(name)
+    except ImportError as err:  # pragma: no cover - depends on the environment
+        raise ImportError(f"{_GQ_INSTALL_HINT}\n\nOriginal error: {err}") from err
+
+
+def gait_quality_version() -> str:
+    """Version of the installed `gait-quality`, or '' if it is absent."""
+    try:
+        from importlib.metadata import version
+        return str(version("gait-quality"))
+    except Exception:
+        return ""
+
+
+def have_gait_quality() -> bool:
+    import importlib.util
+    return importlib.util.find_spec("gait_quality") is not None
+
+
 def _torch():
     import torch
     return torch
 
 
-def _build_classes():
-    torch = _torch()
-    nn = torch.nn
-    F = torch.nn.functional
-
-    class Downsample(nn.Module):
-        def __init__(self, channels=None, factor=2, order=1):
-            super().__init__()
-            self.stride = factor
-            self.padding = int(order * (factor - 1) / 2)
-            box = np.ones(factor)
-            kernel = np.ones(factor)
-            for _ in range(order):
-                kernel = np.convolve(kernel, box)
-            kernel /= np.sum(kernel)
-            kernel = torch.Tensor(kernel)
-            self.register_buffer(
-                "kernel", kernel[None, None, :].repeat((channels, 1, 1)))
-
-        def forward(self, x):
-            return F.conv1d(x, self.kernel, stride=self.stride,
-                            padding=self.padding, groups=x.shape[1])
-
-    class ResBlock(nn.Module):
-        def __init__(self, in_channels, out_channels, kernel_size=5, stride=1,
-                     padding=2):
-            super().__init__()
-            self.bn1 = nn.BatchNorm1d(in_channels)
-            self.bn2 = nn.BatchNorm1d(out_channels)
-            self.conv1 = nn.Conv1d(in_channels, out_channels, kernel_size,
-                                   stride, padding, bias=False,
-                                   padding_mode="circular")
-            self.conv2 = nn.Conv1d(out_channels, out_channels, kernel_size,
-                                   stride, padding, bias=False,
-                                   padding_mode="circular")
-            self.relu = nn.ReLU(inplace=True)
-
-        def forward(self, x):
-            identity = x
-            x = self.relu(self.bn1(x))
-            x = self.conv1(x)
-            x = self.relu(self.bn2(x))
-            x = self.conv2(x)
-            return x + identity
-
-    def make_layer(in_channels, out_channels, conv_kernel_size, n_resblocks,
-                   resblock_kernel_size, downfactor, downorder=1):
-        conv_padding = int((conv_kernel_size - 1) / 2)
-        res_padding = int((resblock_kernel_size - 1) / 2)
-        modules = [nn.Conv1d(in_channels, out_channels, conv_kernel_size, 1,
-                             conv_padding, bias=False,
-                             padding_mode="circular")]
-        for _ in range(n_resblocks):
-            modules.append(ResBlock(out_channels, out_channels,
-                                    resblock_kernel_size, 1, res_padding))
-        modules.append(nn.BatchNorm1d(out_channels))
-        modules.append(nn.ReLU(True))
-        modules.append(Downsample(out_channels, downfactor, downorder))
-        return nn.Sequential(*modules)
-
-    def feature_extractor_10s():
-        # (filters, kernel, resblocks, resblock kernel, downfactor, downorder)
-        cfg = [(64, 5, 2, 5, 2, 2), (128, 5, 2, 5, 2, 2),
-               (256, 5, 2, 5, 5, 1), (512, 5, 2, 5, 5, 1),
-               (1024, 5, 0, 5, 3, 1)]
-        fe = nn.Sequential()
-        in_channels = 3
-        for i, p in enumerate(cfg):
-            fe.add_module(f"layer{i + 1}", make_layer(in_channels, *p))
-            in_channels = p[0]
-        return fe
-
-    class LinearLayers(nn.Module):
-        def __init__(self, input_size=1024, output_size=128):
-            super().__init__()
-            self.linear1 = nn.Linear(input_size, int(input_size / 2))
-            self.linear2 = nn.Linear(int(input_size / 2), int(input_size / 4))
-            self.linear3 = nn.Linear(int(input_size / 4), output_size)
-            self.relu = nn.ReLU()
-
-        def forward(self, x):
-            x = self.linear2(self.relu(self.linear1(x)))
-            return self.linear3(self.relu(x))
-
-    class Classifier(nn.Module):
-        def __init__(self, input_size, output_size=2):
-            super().__init__()
-            self.linear1 = nn.Linear(input_size, output_size)
-
-        def forward(self, x):
-            return self.linear1(x)
-
-    class Regressor(nn.Module):
-        def __init__(self, input_size, max_mu, num_layers=1, batch_norm=False):
-            super().__init__()
-            self.max_mu = float(max_mu)
-            self.bn = batch_norm
-            self.linear_layers = nn.ModuleList()
-            self.bn_layers = nn.ModuleList()
-            hidden = input_size
-            for _ in range(num_layers):
-                nxt = max(hidden // 2, 32)
-                self.linear_layers.append(nn.Linear(hidden, nxt))
-                if batch_norm:
-                    self.bn_layers.append(nn.BatchNorm1d(nxt))
-                hidden = nxt
-            self.mu = nn.Linear(hidden, 1)
-
-        def forward(self, x):
-            if self.bn:
-                for lin, bn in zip(self.linear_layers, self.bn_layers):
-                    x = F.relu(bn(lin(x)))
-            else:
-                for lin in self.linear_layers:
-                    x = F.relu(lin(x))
-            return self.max_mu * torch.sigmoid(self.mu(x))
-
-    class ElderNet(nn.Module):
-        def __init__(self, classification=False, max_mu=None, num_layers=1,
-                     batch_norm=False, feature_vector_size=128):
-            super().__init__()
-            self.feature_extractor = feature_extractor_10s()
-            self.fc = LinearLayers(BACKBONE_OUTPUT_SIZE, feature_vector_size)
-            self.is_classification = classification
-            if classification:
-                self.classifier = Classifier(feature_vector_size, 2)
-            else:
-                self.regressor = Regressor(feature_vector_size, max_mu,
-                                           num_layers, batch_norm)
-
-        def forward(self, x):
-            rep = self.fc(self.feature_extractor(x).view(x.shape[0], -1))
-            if self.is_classification:
-                return self.classifier(rep)
-            return self.regressor(rep)
-
-    return ElderNet
+# Thin re-exports, so that this module keeps one public surface and the
+# upstream functions stay the single implementation.
+def make_windows(acc: np.ndarray, window_len: int, step_len: int) -> np.ndarray:
+    return _gq_import("gait_quality.detection").make_windows(
+        acc, window_len, step_len)
 
 
-_ELDERNET = None
+def otsu_threshold_log(values: np.ndarray, n_bins: int = 256,
+                       eps: float = 1e-6) -> float:
+    return _gq_import("gait_quality.detection").otsu_threshold_log(
+        values, n_bins=n_bins, eps=eps)
 
 
-def _eldernet_class():
-    global _ELDERNET
-    if _ELDERNET is None:
-        _ELDERNET = _build_classes()
-    return _ELDERNET
+def window_predictions_to_seconds(pred: np.ndarray,
+                                  window_sec: int) -> np.ndarray:
+    return _gq_import("gait_quality.detection").window_predictions_to_seconds(
+        pred, window_sec)
+
+
+def merge_bouts(pred: np.ndarray, min_bout_sec: int = 10,
+                merge_gap_sec: int = 3) -> np.ndarray:
+    return _gq_import("gait_quality.detection").merge_bouts(
+        pred, min_bout_sec=min_bout_sec, merge_gap_sec=merge_gap_sec)
+
+
+def find_bouts(seconds: np.ndarray):
+    return _gq_import("gait_quality.detection").detect_bouts(seconds, TARGET_FS)
+
+
+# gait_quality names these keys in snake_case; a gaitquality result has
+# reported them in its own spelling since 0.1.0, so translate rather than
+# break every script that reads result$info.
+_WEAR_KEYS = {
+    "total_wear_hours": "WearHours",
+    "min_required_hours": "MinWearHours",
+    "reason": "WearValidation",
+    "hours_covered": "HoursCovered",
+}
+
+
+def validate_wear_time(df: pd.DataFrame, target_fs: int,
+                       min_wear_hours: float = 72.0,
+                       require_all_hours: bool = True) -> Tuple[bool, dict]:
+    ok, info = _gq_import("gait_quality.preprocessing").validate_wear_time(
+        df, target_fs, min_wear_hours=min_wear_hours,
+        require_all_hours=require_all_hours)
+    out = {_WEAR_KEYS[k]: v for k, v in info.items() if k in _WEAR_KEYS}
+    out.setdefault("WearValidation", "passed")
+    return ok, out
+
+
+def keep_longest_valid_segment(data: pd.DataFrame) -> pd.DataFrame:
+    return _gq_import("gait_quality.preprocessing").keep_longest_valid_segment(
+        data)
+
+
+def impute_missing(data: pd.DataFrame, target_fs: int = 30,
+                   max_gap_minutes: float = 180.0) -> pd.DataFrame:
+    return _gq_import("gait_quality.preprocessing").impute_missing(
+        data, target_fs=target_fs, max_gap_minutes=max_gap_minutes)
+
+
+def drop_edge_days(df: pd.DataFrame) -> pd.DataFrame:
+    return _gq_import("gait_quality.preprocessing").drop_edge_days(
+        df, which="both")
 
 
 def default_device(device: Optional[str] = None) -> str:
@@ -295,54 +253,47 @@ def default_device(device: Optional[str] = None) -> str:
     return "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def load_weights(path: str, model, device: str = "cpu") -> None:
-    """Load a checkpoint, refusing to do so partially (as gait-quality)."""
-    torch = _torch()
-    try:
-        state = torch.load(path, map_location=device, weights_only=True)
-    except TypeError:  # torch < 1.13
-        state = torch.load(path, map_location=device)
-    if not isinstance(state, dict):
-        raise RuntimeError(f"{path} does not contain a state dict")
-    own = model.state_dict()
-    missing = [k for k in own if k not in state
-               and not k.endswith(".num_batches_tracked")]
-    mismatched = [k for k in own if k in state
-                  and tuple(state[k].shape) != tuple(own[k].shape)]
-    if missing or mismatched:
-        raise RuntimeError(
-            f"{path} does not match the ElderNet architecture: "
-            f"{len(missing)} parameters missing, {len(mismatched)} with a "
-            f"different shape (e.g. {(missing + mismatched)[:3]}).  Loading "
-            "anyway would leave them randomly initialised.")
-    own.update({k: state[k] for k in own if k in state})
-    model.load_state_dict(own)
+def _model_config(name: str, path: str, cadence_max_mu: float) -> Dict[str, Any]:
+    """One `gait_quality.weights.build_model` config block.
+
+    Built here rather than read from the upstream pipelines/config.yaml so that
+    the weight file can be any of the released names and the cadence max_mu can
+    be chosen; the architecture settings are the same ones that config carries.
+    """
+    spec = MODEL_SPECS[name]
+    cfg: Dict[str, Any] = {
+        "net": "ElderNet",
+        "head": "fc",
+        "feature_vector_size": 128,
+        "trained_model_path": str(path),
+    }
+    if spec.get("classification"):
+        cfg.update(output_size=2, is_classification=True)
+    else:
+        max_mu = cadence_max_mu if name == "cadence" else spec["max_mu"]
+        cfg.update(output_size=1, is_regression=True, max_mu=float(max_mu),
+                   num_layers_regressor=spec["num_layers"],
+                   batch_norm=spec["batch_norm"])
+    return cfg
 
 
 def load_models(weights_dir: str, device: Optional[str] = None,
                 cadence_max_mu: float = 150.0, models=None,
                 verbose: bool = True) -> Dict[str, Any]:
-    """Build every ElderNet model and load its weights."""
-    torch = _torch()
-    ElderNet = _eldernet_class()
+    """Build every ElderNet model and load its weights, via gait-quality."""
+    build_model = _gq_import("gait_quality.weights").build_model
     device = default_device(device)
     names = list(models) if models else list(MODEL_SPECS)
-    out = {}
+    out: Dict[str, Any] = {}
     for name in names:
-        spec = dict(MODEL_SPECS[name])
-        paths = [pathlib.Path(weights_dir) / f for f in spec["files"]]
+        paths = [pathlib.Path(weights_dir) / f for f in MODEL_SPECS[name]["files"]]
         path = next((p for p in paths if p.exists()), None)
         if path is None:
             raise FileNotFoundError(
                 f"{paths[0]} not found; download it with gq_download_weights()")
-        if spec.get("classification"):
-            model = ElderNet(classification=True)
-        else:
-            max_mu = cadence_max_mu if name == "cadence" else spec["max_mu"]
-            model = ElderNet(max_mu=max_mu, num_layers=spec["num_layers"],
-                             batch_norm=spec["batch_norm"])
-        load_weights(str(path), model, device="cpu")
-        out[name] = model.to(device, dtype=torch.float).eval()
+        out[name] = build_model(
+            _model_config(name, str(path), float(cadence_max_mu)),
+            epoch_len=EPOCH_LEN, device=device)
         _say(f"Loaded {name}", verbose)
     out["_device"] = device
     out["_cadence_max_mu"] = float(cadence_max_mu)
@@ -351,21 +302,14 @@ def load_models(weights_dir: str, device: Optional[str] = None,
 
 def _predict(model, windows: np.ndarray, device: str, batch_size: int,
              classification: bool = False) -> np.ndarray:
-    """Model outputs for windows of shape (n, 300, 3)."""
-    torch = _torch()
-    out = []
-    with torch.no_grad():
-        for i in range(0, len(windows), batch_size):
-            x = torch.as_tensor(np.ascontiguousarray(windows[i:i + batch_size]),
-                                dtype=torch.float32).to(device)
-            x = x.transpose(1, 2)
-            y = model(x)
-            if classification:
-                y = torch.argmax(y, dim=1)
-            out.append(y.cpu().numpy().reshape(-1))
+    """Model outputs for windows of shape (n, 300, 3), batched."""
+    run_batch = _gq_import("gait_quality.detection").run_batch
+    out = [run_batch(windows[i:i + batch_size], model, device,
+                     is_classification=classification)
+           for i in range(0, len(windows), batch_size)]
     if not out:
         return np.empty(0)
-    return np.concatenate(out)
+    return np.concatenate([np.asarray(o).reshape(-1) for o in out])
 
 
 # ==========================================================================
@@ -508,105 +452,12 @@ def infer_sample_rate(index: pd.DatetimeIndex) -> float:
 
 
 # ==========================================================================
-# Preprocessing (gait-quality / daily-living-gait-aging)
+# Preprocessing
 # ==========================================================================
-def _runs(mask: np.ndarray):
-    if not len(mask):
-        return []
-    padded = np.concatenate([[False], mask.astype(bool), [False]])
-    change = np.diff(padded.astype(np.int8))
-    return list(zip(np.where(change == 1)[0], np.where(change == -1)[0]))
-
-
-def validate_wear_time(df: pd.DataFrame, target_fs: int,
-                       min_wear_hours: float = 72.0,
-                       require_all_hours: bool = True) -> Tuple[bool, dict]:
-    """Before imputation, while non-wear is still NaN."""
-    valid = ~df["x"].isna()
-    hours = float(valid.sum()) / (target_fs * 3600)
-    info = {"WearHours": round(hours, 2), "MinWearHours": float(min_wear_hours)}
-    if hours < min_wear_hours:
-        info["WearValidation"] = (f"Insufficient wear time: {hours:.1f}h < "
-                                  f"{min_wear_hours}h")
-        return False, info
-    if require_all_hours:
-        covered = set(df[valid].index.hour.unique())
-        missing = sorted(set(range(24)) - covered)
-        info["HoursCovered"] = len(covered)
-        if missing:
-            info["WearValidation"] = f"Missing data in hours: {missing}"
-            return False, info
-    info["WearValidation"] = "passed"
-    return True, info
-
-
-def keep_longest_valid_segment(data: pd.DataFrame) -> pd.DataFrame:
-    is_valid = ~data["x"].isna().to_numpy()
-    if is_valid.all():
-        return data
-    if not is_valid.any():
-        return data.iloc[0:0]
-    start, stop = max(_runs(is_valid), key=lambda r: r[1] - r[0])
-    return data.iloc[start:stop]
-
-
-def impute_missing(data: pd.DataFrame, target_fs: int = 30,
-                   max_gap_minutes: float = 180.0) -> pd.DataFrame:
-    """Fill gaps up to ``max_gap_minutes`` by time-of-day means (same
-    weekday, then weekday/weekend, then any day); keep the longest segment
-    without longer gaps."""
-    # Exact nanosecond grid from a period count. A ``freq`` of 1/target_fs s
-    # is truncated to whole microseconds when the index has microsecond
-    # resolution (pandas 3), which drifts 0.86 s per day at 30 Hz.
-    start = data.index[0].floor("D").as_unit("ns")
-    end = data.index[-1].ceil("D").as_unit("ns")
-    if end == start:
-        end = start + pd.Timedelta(days=1)
-    n = int(round((end - start).total_seconds() * target_fs))
-    offsets = np.round(np.arange(n, dtype=np.float64) * (1e9 / target_fs))
-    full_range = pd.DatetimeIndex(
-        start.asm8 + offsets.astype("int64").astype("timedelta64[ns]"),
-        name="time")
-    data = data.set_axis(data.index.as_unit("ns"))
-    data = data.reindex(full_range, method="nearest",
-                        tolerance=pd.Timedelta("1m"), limit=1)
-    max_gap = int(max_gap_minutes * 60 * target_fs)
-    large_gap = np.zeros(len(data), dtype=bool)
-    for start, stop in _runs(data["x"].isna().to_numpy()):
-        if stop - start > max_gap:
-            large_gap[start:stop] = True
-
-    def fill(sub):
-        if isinstance(sub, pd.Series):
-            values = np.array(sub.to_numpy(), dtype=float, copy=True)
-            nan = np.isnan(values)
-            if 0 < nan.sum() < len(values):
-                values[nan] = np.nanmean(values)
-                return values
-            return sub
-
-    index = data.index
-    imputed = (
-        data
-        .groupby([index.weekday, index.hour, index.minute]).transform(fill)
-        .groupby([index.weekday >= 5, index.hour, index.minute]).transform(fill)
-        .groupby([index.hour, index.minute]).transform(fill)
-    )
-    imputed.loc[large_gap] = np.nan
-    return keep_longest_valid_segment(imputed)
-
-
-def drop_edge_days(df: pd.DataFrame) -> pd.DataFrame:
-    if len(df) == 0:
-        return df
-    dates = df.index.date
-    df = df[dates != dates[0]]
-    if len(df) > 0:
-        dates = df.index.date
-        df = df[dates != dates[-1]]
-    return df
-
-
+# validate_wear_time, keep_longest_valid_segment, impute_missing and
+# drop_edge_days are gait_quality.preprocessing (re-exported above).
+# What follows is the ordering of those steps for the two presets, the
+# actipy calls and the info a result reports.
 def preprocess(raw: pd.DataFrame, info: Dict[str, Any], s: Dict[str, Any],
                sample_rate: Optional[float] = None,
                verbose: bool = True) -> Optional[pd.DataFrame]:
@@ -680,50 +531,12 @@ def preprocess(raw: pd.DataFrame, info: Dict[str, Any], s: Dict[str, Any],
 # ==========================================================================
 # Gait detection
 # ==========================================================================
-def _window_view(acc: np.ndarray, window_len: int, step_len: int) -> np.ndarray:
-    """Windows (n, window_len, 3) as a view of ``acc`` (no copy)."""
-    n = max(0, (len(acc) - window_len) // step_len + 1)
-    if n == 0:
-        return np.empty((0, window_len, 3))
-    v = np.lib.stride_tricks.sliding_window_view(acc, window_len, axis=0)
-    return v[:n * step_len:step_len].transpose(0, 2, 1)
-
-
-def otsu_threshold_log(values: np.ndarray, n_bins: int = 256,
-                       eps: float = 1e-6) -> float:
-    values = np.asarray(values)
-    if len(values) == 0:
-        return 0.0
-    if np.all(values == values[0]):
-        return float(values[0])
-    hist, edges = np.histogram(np.log(values + eps), bins=n_bins)
-    centers = (edges[:-1] + edges[1:]) / 2
-    total = hist.sum()
-    sum_total = float(np.sum(hist * centers))
-    sum_bg, weight_bg, max_var = 0.0, 0, 0.0
-    threshold = centers[0]
-    for count, center in zip(hist, centers):
-        weight_bg += count
-        if weight_bg == 0:
-            continue
-        weight_fg = total - weight_bg
-        if weight_fg == 0:
-            break
-        sum_bg += count * center
-        mean_bg = sum_bg / weight_bg
-        mean_fg = (sum_total - sum_bg) / weight_fg
-        var = weight_bg * weight_fg * (mean_bg - mean_fg) ** 2
-        if var > max_var:
-            max_var, threshold = var, center
-    return float(np.exp(threshold) - eps)
-
-
 def detect_gait(acc: np.ndarray, model, device: str, s: Dict[str, Any],
                 info: Dict[str, Any], verbose: bool = True) -> np.ndarray:
     """Per-window gait (1) / not gait (0); 10 s windows, 1 s stride."""
     window_len = TARGET_FS * WINDOW_SEC
     step_len = int(TARGET_FS * (WINDOW_SEC - s["window_overlap_sec"]))
-    windows = _window_view(acc, window_len, step_len)
+    windows = make_windows(acc, window_len, step_len)
     n = len(windows)
     pred = np.zeros(n, dtype=int)
     if n == 0:
@@ -748,51 +561,6 @@ def detect_gait(acc: np.ndarray, model, device: str, s: Dict[str, Any],
         pred[idx] = _predict(model, windows[idx], device, bs,
                              classification=True).astype(int)
     return pred
-
-
-def window_predictions_to_seconds(pred: np.ndarray, window_sec: int) -> np.ndarray:
-    pred = np.asarray(pred)
-    n_seconds = len(pred) + window_sec - 1
-    out = np.zeros(n_seconds, dtype=int)
-    centers = np.arange(len(pred)) + window_sec // 2
-    keep = centers < n_seconds
-    out[centers[keep]] = pred[keep].astype(int)
-    return out
-
-
-def merge_bouts(pred: np.ndarray, min_bout_sec: int = 10,
-                merge_gap_sec: int = 3) -> np.ndarray:
-    pred = np.asarray(pred)
-    if len(pred) == 0:
-        return pred
-    diff = np.diff(np.concatenate([[0], pred, [0]]))
-    starts = list(np.where(diff == 1)[0])
-    ends = list(np.where(diff == -1)[0])
-    if not starts:
-        return np.zeros_like(pred)
-    i = 0
-    while i < len(starts) - 1:
-        if starts[i + 1] - ends[i] <= merge_gap_sec:
-            ends[i] = ends[i + 1]
-            starts.pop(i + 1)
-            ends.pop(i + 1)
-        else:
-            i += 1
-    merged = np.zeros_like(pred)
-    for a, b in zip(starts, ends):
-        if b - a >= min_bout_sec:
-            merged[a:b] = 1
-    return merged
-
-
-def find_bouts(seconds: np.ndarray):
-    diff = np.diff(np.concatenate([[0], np.asarray(seconds), [0]]))
-    starts = np.where(diff == 1)[0]
-    ends = np.where(diff == -1)[0]
-    return [{"bout_id": k, "start_sec": int(a), "end_sec": int(b),
-             "duration_sec": int(b - a), "start_sample": int(a * TARGET_FS),
-             "end_sample": int(b * TARGET_FS)}
-            for k, (a, b) in enumerate(zip(starts, ends), 1)]
 
 
 # ==========================================================================
@@ -972,7 +740,7 @@ def bout_features(acc: np.ndarray, index: pd.DatetimeIndex, bouts: list,
         a, e = b["start_sample"], min(b["end_sample"], len(acc))
         if e - a < window_len:
             continue
-        w = _window_view(acc[a:e], window_len, step_len)
+        w = make_windows(acc[a:e], window_len, step_len)
         if len(w) == 0:
             continue
         kept.append((b, a, e, len(w)))

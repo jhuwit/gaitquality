@@ -46,6 +46,17 @@
 #'   from recordings spanning 3 or more days.  Suited to short recordings.}
 #' }
 #'
+#' @section Running:
+#' Running is out of scope.  The cadence and step-count heads are fitted for
+#' walking, and on external data with foot-switch ground truth their
+#' predictions track the truth at walking cadences and then fall away as true
+#' cadence rises into running -- far enough that a faster runner can be
+#' reported with a lower cadence than a slower one.  In normal use the gait
+#' detector rejects almost all running windows, so running contributes little
+#' to a result; this describes what the heads report when detection is
+#' bypassed.  Analysis:
+#' <https://github.com/muschellij2/temporal-step-supervision>.
+#'
 #' @section Times:
 #' Device time stamps are kept (the upstream code rebuilt them from the start
 #' time and a rounded sample interval, which is exact for 50 and 100 Hz but
@@ -119,14 +130,15 @@
 #' @export
 #'
 #' @examples
-#' \donttest{
-#' file = system.file("extdata/toy_wrist.csv.gz", package = "gaitquality")
-#' if (gaitquality_check()) {
+#' # Not run on CRAN: this needs the Python stack and the ElderNet weights,
+#' # which are downloaded on first use (about 260 MB) under a licence the
+#' # user has to accept; see gaitquality_accept_license().
+#' if (Sys.getenv("NOT_CRAN") == "true" && gaitquality_check()) {
+#'   file = system.file("extdata/toy_wrist.csv.gz", package = "gaitquality")
 #'   out = gaitquality(file, settings = "gaitquality", sample_rate = 100,
 #'                     device = "cpu")
 #'   out
 #'   head(out$bouts)
-#' }
 #' }
 gaitquality = function(
     file,

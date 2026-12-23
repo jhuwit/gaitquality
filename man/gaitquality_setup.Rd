@@ -14,17 +14,17 @@ gaitquality_versions()
 }
 \value{
 \code{have_gaitquality} and \code{gaitquality_check} return a logical value:
-whether \code{torch}, \code{actipy}, \code{pandas}, \code{numpy}, \code{scipy} and \code{diptest} are
-available (and, for \code{gaitquality_check}, the pipeline can be imported).
-\code{gaitquality_versions} returns the versions of these modules.
+whether \code{torch}, \code{actipy}, \code{pandas}, \code{numpy}, \code{scipy}, \code{diptest} and
+\code{gait_quality} are available (and, for \code{gaitquality_check}, the pipeline
+can be imported).  \code{gaitquality_versions} returns the versions of these
+modules.
 }
 \description{
 Check the Python Modules for \code{gaitquality}
 }
 \examples{
-\donttest{
-if (gaitquality_check()) {
+# Needs the Python stack, so it is not run on CRAN.
+if (Sys.getenv("NOT_CRAN") == "true" && gaitquality_check()) {
   gaitquality_versions()
-}
 }
 }

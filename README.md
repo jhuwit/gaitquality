@@ -1,63 +1,82 @@
+---
+output: github_document
+---
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
+
+
 
 # gaitquality
 
 <!-- badges: start -->
-
 [![R-CMD-check](https://github.com/jhuwit/gaitquality/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jhuwit/gaitquality/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-`gaitquality` estimates daily-living gait from wrist-worn accelerometry
-in R. It runs the ElderNet models of
-[gait-quality](https://github.com/yonbrand/gait-quality) ([Brand et
-al. 2026, *npj Digital
-Medicine*](https://doi.org/10.1038/s41746-026-02528-2)) to find walking
-bouts and estimate gait speed, cadence, stride length, stride regularity
-and step count, and computes the 70 person-level gait metrics, five gait
-facets and the **Daily-Living Gait Index (DLGI)** of [Brand et
-al. (2026, medRxiv)](https://doi.org/10.64898/2026.12.07.26369816),
-adapted from
-[daily-living-gait-aging](https://github.com/yonbrand/daily-living-gait-aging).
+`gaitquality` estimates daily-living gait from wrist-worn accelerometry in R.
+It runs the ElderNet models of
+[gait-quality](https://github.com/yonbrand/gait-quality)
+([Brand et al. 2026, *npj Digital Medicine*](https://doi.org/10.1038/s41746-026-02528-2))
+to find walking bouts and estimate gait speed, cadence, stride length, stride
+regularity and step count, and computes the 70 person-level gait metrics, five
+gait facets and the **Daily-Living Gait Index (DLGI)** of
+[Brand et al. (2026, medRxiv)](https://doi.org/10.64898/2026.12.07.26369816),
+adapted from [daily-living-gait-aging](https://github.com/yonbrand/daily-living-gait-aging).
 
-It reads device files (`.cwa`, `.gt3x`, `.bin`), CSV, pickle or parquet
-files, or a `data.frame`, and processes them identically with `actipy`.
+It reads device files (`.cwa`, `.gt3x`, `.bin`), CSV, pickle or parquet files,
+or a `data.frame`, and processes them identically with `actipy`.
 
 ## What the models assume
 
-None of these produce an error when violated; they produce plausible
-numbers that are wrong (from gait-quality):
+None of these produce an error when violated; they produce plausible numbers
+that are wrong (from gait-quality):
 
-- **wrist-worn** data; other placements are out of distribution;
-- **units of g**, gravity calibrated (a magnitude near 1 at rest; divide
+* **wrist-worn** data; other placements are out of distribution;
+* **units of g**, gravity calibrated (a magnitude near 1 at rest; divide
   m/s² by 9.81);
-- **older adults**, including impaired gait (fine-tuned on Mobilise-D
-  and targeted at the Rush Memory and Aging Project); expect a shift in
-  young healthy adults;
-- **30 Hz, 10-second windows**, fixed by the architecture (resampling is
-  done for you);
-- gait quality is only meaningful on **detected walking**.
+* **older adults**, including impaired gait (fine-tuned on Mobilise-D and
+  targeted at the Rush Memory and Aging Project); expect a shift in young
+  healthy adults;
+* **30 Hz, 10-second windows**, fixed by the architecture (resampling is done
+  for you);
+* gait quality is only meaningful on **detected walking**.
 
 ## Installation
+
 
 ``` r
 # install.packages("remotes")
 remotes::install_github("jhuwit/gaitquality")
 ```
 
-When loaded, `gaitquality` declares its Python requirements with
-`reticulate::py_require()`, and `reticulate` installs them with `uv` the
-first time. Only what prediction needs is installed: `actipy`, `torch`,
-`numpy`, `pandas`, `scipy` and `diptest` (none of the training stack).
-Reading device files needs Java. On Intel Macs, `torch>=2.2,<2.3`,
-`numpy<2` and Python `<3.13` are requested, as no newer `torch` is built
-for them; see `?py_require_gaitquality` to override any requirement.
+The ElderNet models are under an academic, non-commercial licence and are not
+distributed with this package.  Accept the terms once, and `gaitquality`
+fetches what it needs:
 
-The six ElderNet models (about 270 MB) are downloaded the first time
-they are needed, from release [v1.0 of
-daily-living-gait-aging](https://github.com/yonbrand/daily-living-gait-aging/releases/tag/v1.0)
-(the same files as gait-quality’s `weights/`), with an MD5 check, into
-`gq_weights_dir()`:
+
+``` r
+library(gaitquality)
+gaitquality_accept_license()
+```
+
+When loaded, `gaitquality` declares its Python requirements with
+`reticulate::py_require()`, and `reticulate` installs them with `uv` the first
+time.  Only what prediction needs is installed: `actipy`, `torch`, `numpy`,
+`pandas`, `scipy`, `diptest` and `gait-quality` (none of the training stack).
+`gait-quality` is not on PyPI; it is installed from a pinned commit of
+[jhuwit/gait-quality](https://github.com/jhuwit/gait-quality), a fork of
+[yonbrand/gait-quality](https://github.com/yonbrand/gait-quality) that differs
+only in packaging, and is added to the requirements only once the licence has
+been accepted.  Reading device files needs Java.  On Intel Macs,
+`torch>=2.2,<2.3`, `numpy<2` and Python `<3.13` are requested, as no newer
+`torch` is built for them; see `?py_require_gaitquality` to override any
+requirement.
+
+The six ElderNet models (about 260 MB) are downloaded the first time they are
+needed, from release
+[v1.0 of daily-living-gait-aging](https://github.com/yonbrand/daily-living-gait-aging/releases/tag/v1.0)
+(the same files as gait-quality's `weights/`), with an MD5 check, into
+`gq_weights_dir()`.  In an interactive session you are asked first:
+
 
 ``` r
 library(gaitquality)
@@ -71,11 +90,13 @@ gq_weight_info()[, c("model", "file", "size")]
 #> 6     regularity     regularity_model.pt 44768039
 ```
 
+
 ``` r
 gq_download_weights()   # or let gaitquality() do it
 ```
 
 ## Gait in one recording
+
 
 ``` r
 file = system.file("extdata/toy_wrist.csv.gz", package = "gaitquality")
@@ -119,20 +140,20 @@ out$bouts[, c("bout_id", "start_time", "duration_sec", "total_steps", "speed",
 #> 6   0.9855117    0.25194606           0.1378128
 ```
 
-`out$windows` has one row per 10-second window of each walking bout
-(1-second stride); `out$bouts` one row per bout, with the median of its
-windows and signal features of the whole bout; `out$daily` the physical
-activity of each full day; and `out$features` the person-level metrics.
-This 13-minute excerpt of the Mobilise-D TVS dataset (CC BY 4.0) is
-gait-quality’s reproducibility example, and these are its expected 6
-bouts and 7.8 minutes of walking.
+`out$windows` has one row per 10-second window of each walking bout (1-second
+stride); `out$bouts` one row per bout, with the median of its windows and
+signal features of the whole bout; `out$daily` the physical activity of each
+full day; and `out$features` the person-level metrics.  This 13-minute
+excerpt of the Mobilise-D TVS dataset (CC BY 4.0) is gait-quality's
+reproducibility example, and these are its expected 6 bouts and 7.8 minutes
+of walking.
 
 ## The Daily-Living Gait Index
 
-The DLGI needs multiday free-living recordings: the paper required at
-least three valid wear days (72 hours, with data in every hour of the
-day). The default `settings = "dlgi"` follows the paper’s extraction.
-For each person:
+The DLGI needs multiday free-living recordings: the paper required at least
+three valid wear days (72 hours, with data in every hour of the day).  The
+default `settings = "dlgi"` follows the paper's extraction.  For each person:
+
 
 ``` r
 files = list.files("recordings", pattern = "[.]cwa$", full.names = TRUE)
@@ -143,9 +164,10 @@ features = gq_features(results)            # one row per recording
 scores = gq_dlgi(features)                 # facet scores and the DLGI
 ```
 
-The metrics are assigned to five facets, each scored by the first
-principal component of its standardized metrics, oriented so that higher
-is better; the DLGI is the weighted mean of the five facet scores:
+The metrics are assigned to five facets, each scored by the first principal
+component of its standardized metrics, oriented so that higher is better; the
+DLGI is the weighted mean of the five facet scores:
+
 
 ``` r
 table(gq_facet_metrics()$name)
@@ -164,24 +186,24 @@ gq_dlgi_weights()
 ### Scores are relative to a cohort
 
 As in the paper, the scores are in SD units of a cohort: the principal
-components and standardization are fit in a sample of people (the paper
-used 1,023 MAP participants and 7,502 NHANES adults, each scored within
-its own cohort), and no population means or SDs were published to score
-one person in isolation. So:
+components and standardization are fit in a sample of people (the paper used
+1,023 MAP participants and 7,502 NHANES adults, each scored within its own
+cohort), and no population means or SDs were published to score one person in
+isolation.  So:
 
-- to score a study, pass all its recordings to `gq_dlgi()`; with
-  repeated recordings, give `id` and `age` so that the fit uses each
-  person’s first recording, as the paper did;
-- to score one person, or new people, against a reference cohort, fit
-  once with `gq_dlgi_fit()` and use `predict()`, or pass `reference =`.
+* to score a study, pass all its recordings to `gq_dlgi()`; with repeated
+  recordings, give `id` and `age` so that the fit uses each person's first
+  recording, as the paper did;
+* to score one person, or new people, against a reference cohort, fit once
+  with `gq_dlgi_fit()` and use `predict()`, or pass `reference =`.
 
 The signs of the facets follow the frozen MAP loadings of the paper
 (`gq_map_loadings()`), as the paper did for NHANES, unless you give an
 `orient` column such as an in-clinic gait speed.
 
-The package includes the paper’s public demonstration data, metrics of
-200 NHANES 2011-2014 adults, and reproduces the paper code’s scores for
-them:
+The package includes the paper's public demonstration data, metrics of 200
+NHANES 2011-2014 adults, and reproduces the paper code's scores for them:
+
 
 ``` r
 demo = gq_nhanes_demo()
@@ -239,11 +261,11 @@ predict(fit, demo[1, ])
 
 ## Settings
 
-`settings` chooses between the two upstream pipelines, and each choice
-can be changed with an argument of `gaitquality()`:
+`settings` chooses between the two upstream pipelines, and each choice can be
+changed with an argument of `gaitquality()`:
 
-|  | `"dlgi"` (default) | `"gaitquality"` |
-|----|----|----|
+| | `"dlgi"` (default) | `"gaitquality"` |
+|---|---|---|
 | source | `daily-living-gait-aging` extraction, used for the paper | `gait-quality` `pipelines/general.py` |
 | cadence `max_mu` | 150 (the paper used 160) | 150 |
 | static-window threshold cap | none | 0.013² g² |
@@ -252,40 +274,52 @@ can be changed with an argument of `gaitquality()`:
 
 The differences matter:
 
-- **cadence `max_mu`**: every regression head ends in
+* **cadence `max_mu`**: every regression head ends in
   `max_mu * sigmoid(x)`, and `max_mu` is not stored in the checkpoint.
-  gait-quality documents 150 as the value the cadence model was trained
-  with and 160 as a historical error; the DLGI paper’s extraction used
-  160. Both settings use 150 here: against video-annotated steps (OxWalk)
-  and the INDIP reference of Mobilise-D, 160 makes every cadence about 7.7
-  steps/min (6.7%) too high and 150 is close to unbiased
-  (daily-living-gait-aging issue #1). For the DLGI this hardly matters:
-  the change rescales cadence and stride length (from speed and cadence),
-  which standardization within a cohort removes, except in 2 of the 70
-  metrics (their histogram entropies, which use fixed bins).
-  `gaitquality(cadence_max_mu = 160)` reproduces the paper’s extraction
-  exactly.
-- **static threshold cap**: windows too still to be walking are skipped
-  by an Otsu threshold of the window variance. Without a cap, a
-  recording that is mostly walking loses walking windows: on the toy
-  recording the `"dlgi"` settings find 3 bouts (5.1 min) instead of 6
-  (7.8 min). This matters for short recordings, not multiday free-living
-  ones.
+  gait-quality documents 150 as the value the cadence model was trained with
+  and 160 as a historical error; the DLGI paper's extraction used 160.  Both
+  settings use 150 here: against video-annotated steps (OxWalk) and the INDIP
+  reference of Mobilise-D, 160 makes every cadence about 7.7 steps/min (6.7%)
+  too high and 150 is close to unbiased (daily-living-gait-aging issue #1).
+  For the DLGI this hardly matters: the change rescales cadence and stride
+  length (from speed and cadence), which standardization within a cohort
+  removes, except in 2 of the 70 metrics (their histogram entropies, which use
+  fixed bins).  `gaitquality(cadence_max_mu = 160)` reproduces the paper's
+  extraction exactly.
+* **static threshold cap**: windows too still to be walking are skipped by an
+  Otsu threshold of the window variance.  Without a cap, a recording that is
+  mostly walking loses walking windows: on the toy recording the `"dlgi"`
+  settings find 3 bouts (5.1 min) instead of 6 (7.8 min).  This matters for
+  short recordings, not multiday free-living ones.
 
-Unlike both upstream pipelines, `gaitquality` keeps the device’s time
-stamps. Upstream rebuilt them from the start time and a sample interval
-rounded to a whole millisecond, which is exact at 50 and 100 Hz but not,
-for example, at 80 Hz (NHANES), where it made the recording about 4%
-shorter.
+Unlike both upstream pipelines, `gaitquality` keeps the device's time stamps.
+Upstream rebuilt them from the start time and a sample interval rounded to a
+whole millisecond, which is exact at 50 and 100 Hz but not, for example, at
+80 Hz (NHANES), where it made the recording about 4% shorter.
 
 ## Licence
 
-`gaitquality` is under the University of Oxford [Academic Use
-Licence](LICENSE.md), as gait-quality, ElderNet and the `ssl-wearables`
-model it builds on are: it is for academic research, not for consumer or
-commercial use. The ElderNet weights that `gaitquality` downloads are
-under the same licence. Code adapted from daily-living-gait-aging is
-under the MIT licence; see [inst/COPYRIGHTS](inst/COPYRIGHTS).
+`gaitquality` itself is under the [MIT licence](LICENSE.md) and bundles no
+code or data whose licence restricts use.
+
+Two things it *downloads* are restricted, and both are under the University of
+Oxford Academic Use Licence &mdash; academic, non-commercial research only:
+
+* the `gait-quality` Python package, which holds the ElderNet architecture,
+  strict checkpoint loading, preprocessing and gait detection; and
+* the six ElderNet model weight files.
+
+Neither ships with this package.  `gaitquality` fetches them only after you
+accept those terms:
+
+
+``` r
+gaitquality_accept_license()     # asks, then remembers
+```
+
+In a script or on a cluster, set `GAITQUALITY_ACCEPT_LICENSE=true` instead.
+The full terms of everything `gaitquality` derives from or downloads are in
+[LICENSE.note](LICENSE.note) and [inst/COPYRIGHTS](inst/COPYRIGHTS).
 
 ## Citation
 

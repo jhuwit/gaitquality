@@ -1,12 +1,19 @@
 Package: gaitquality
 Title: Daily-Living Gait Quality and the Daily-Living Gait Index from Wrist Accelerometry
-Version: 0.2.0
-Authors@R: 
+Version: 0.3.0
+Authors@R: c(
     person(given = "John",
            family = "Muschelli",
-           role = c("aut", "cre"),
+           role = c("aut", "cre", "cph"),
            email = "muschellij2@gmail.com",
-           comment = c(ORCID = "0000-0001-6469-1750"))
+           comment = c(ORCID = "0000-0001-6469-1750")),
+    person(given = "Yonatan",
+           family = "Brand",
+           role = c("ctb", "cph"),
+           comment = "author of 'daily-living-gait-aging' (MIT), from which the gait metrics, facet scores and Daily-Living Gait Index are derived; see LICENSE.note"),
+    person(given = "University of Oxford",
+           role = "cph",
+           comment = "copyright holder of 'ssl-wearables' and 'gait-quality', the downloaded 'ElderNet' models; see LICENSE.note"))
 Description: Interfaces the 'ElderNet' models of 'gait-quality'
     <https://github.com/yonbrand/gait-quality> (Brand et al. (2026)
     <doi:10.1038/s41746-026-02528-2>) for wrist-worn accelerometer data:
@@ -16,8 +23,11 @@ Description: Interfaces the 'ElderNet' models of 'gait-quality'
     Index of Brand et al. (2026) <doi:10.64898/2026.12.07.26369816>,
     adapted from <https://github.com/yonbrand/daily-living-gait-aging>.
     Reads device files, CSV files or data frames and processes them
-    identically with the 'actipy' Python module.
-License: file LICENSE
+    identically with the 'actipy' Python module.  The models and their
+    weights are under an academic, non-commercial licence and are not
+    distributed with this package: they are downloaded once the user
+    accepts those terms.
+License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
@@ -33,13 +43,12 @@ Imports:
 Suggests: 
     callr,
     testthat (>= 3.0.0),
-    withr,
-    knitr,
-    rmarkdown
+    withr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
 Language: en-US
-SystemRequirements: Python (>= 3.10) with the 'torch', 'actipy' and
-    'diptest' modules; Java (>= 8) to read device files with 'actipy'.
+SystemRequirements: Python (>= 3.10) with the 'torch', 'actipy', 'diptest'
+    and 'gait-quality' modules, the last installed from GitHub at first use;
+    Java (>= 8) to read device files with 'actipy'.
 URL: https://github.com/jhuwit/gaitquality
 BugReports: https://github.com/jhuwit/gaitquality/issues

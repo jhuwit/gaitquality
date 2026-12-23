@@ -28,6 +28,12 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      # The ElderNet models and the gait-quality Python package are under the
+      # Oxford Academic Use Licence and are fetched at run time. Accepting here
+      # is what lets CI actually exercise the pipeline: without it the tests
+      # that need the models skip, and a regression in them would go unseen.
+      # CI runs academic, non-commercial tests of this package only.
+      GAITQUALITY_ACCEPT_LICENSE: true
 
     steps:
       - uses: actions/checkout@v4

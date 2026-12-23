@@ -57,6 +57,7 @@ test_that("weight files are found under either naming scheme", {
 })
 
 test_that("gq_download_weights downloads and checks MD5 sums", {
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "true")
   d = withr::local_tempdir()
   urls = character(0)
   local_mocked_bindings(
@@ -85,12 +86,44 @@ test_that("gq_download_weights downloads and checks MD5 sums", {
 })
 
 test_that("gq_download_weights reports download failures", {
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "true")
   local_mocked_bindings(
     curl_download = function(url, destfile, ...) stop("Could not resolve host"),
     .package = "curl"
   )
   expect_error(gq_download_weights(withr::local_tempdir(), models = "cadence"),
                "Unable to download cadence_model.pt.*Could not resolve host")
+})
+
+test_that("the Academic Use Licence gates every download", {
+  d = withr::local_tempdir()
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = NULL)
+  expect_false(gq_license_accepted(d))
+  # nothing restricted is fetched without acceptance
+  expect_error(gq_download_weights(d, models = "cadence", ask = FALSE),
+               "Academic Use Licence")
+  # and gait-quality is kept out of the Python requirements
+  expect_false(any(grepl("gait-quality",
+                         gaitquality_python_packages(gait_quality = FALSE))))
+  # accepting is recorded, and remembered
+  suppressMessages(gaitquality_accept_license(TRUE, weights_dir = d))
+  expect_true(gq_license_accepted(d))
+  expect_true(any(grepl("gait-quality",
+                        gaitquality_python_packages(gait_quality = TRUE))))
+  # and can be withdrawn
+  expect_message(gaitquality_accept_license(FALSE, weights_dir = d),
+                 "Not accepted")
+  expect_false(gq_license_accepted(d))
+  # the environment variable overrides the marker either way
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "true")
+  expect_true(gq_license_accepted(d))
+})
+
+test_that("accepting non-interactively needs an explicit answer", {
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  expect_error(gaitquality_accept_license(NA, weights_dir = withr::local_tempdir()),
+               "interactive")
 })
 
 test_that("gq_load_models errors when weights are missing and not downloaded", {
@@ -114,6 +147,7 @@ test_that("gaitquality_versions works in a fresh R session", {
     library(gaitquality)
     gaitquality_versions()
   })
-  expect_named(v, c("torch", "actipy", "pandas", "numpy", "scipy", "diptest"))
+  expect_named(v, c("torch", "actipy", "pandas", "numpy", "scipy", "diptest",
+                    "gait_quality"))
   expect_false(anyNA(v[c("torch", "pandas", "numpy")]))
 })

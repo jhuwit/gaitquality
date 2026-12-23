@@ -15,3 +15,9 @@ The Python module in \code{inst/python/gaitquality_pipeline.py}
 \description{
 Import the \code{gaitquality} Python Pipeline
 }
+\details{
+Python is told not to write byte code while the module is
+imported, so that no \verb{__pycache__} appears inside the installed package;
+a package directory in the R library may be read-only, and writing there
+is not something a package should do.
+}

@@ -92,6 +92,9 @@ gq_weight_paths = function(weights_dir = gq_weights_dir()) {
 #' @param weights_dir directory to store the weights in.
 #' @param models which models to download; by default all six.
 #' @param overwrite download even if a file with the right MD5 sum exists.
+#' @param ask ask for confirmation before downloading, in an interactive
+#' session.  Accepting the Academic Use Licence is asked for separately and
+#' is always required; see [gaitquality_accept_license()].
 #' @param ... additional arguments passed to [curl::curl_download()]
 #'
 #' @return The paths of the weight files, invisibly.
@@ -100,11 +103,24 @@ gq_download_weights = function(
     weights_dir = gq_weights_dir(),
     models = gq_weight_info()$model,
     overwrite = FALSE,
+    ask = interactive(),
     ...
 ) {
   info = gq_weight_info()
   models = match.arg(models, info$model, several.ok = TRUE)
   info = info[info$model %in% models, , drop = FALSE]
+  missing = info[overwrite | !vapply(seq_len(nrow(info)), function(i) {
+    p = file.path(weights_dir, info$file[i])
+    file.exists(p) && identical(unname(tools::md5sum(p)), info$md5[i])
+  }, logical(1)), , drop = FALSE]
+  if (nrow(missing)) {
+    gq_require_license("the ElderNet weights", weights_dir)
+    if (isTRUE(ask) &&
+        !gq_confirm_download(sum(missing$size) / 1e6, weights_dir,
+                             paste(nrow(missing), "ElderNet model weights"))) {
+      stop("Download cancelled.", call. = FALSE)
+    }
+  }
   dir.create(weights_dir, showWarnings = FALSE, recursive = TRUE)
   paths = file.path(weights_dir, info$file)
   for (i in seq_len(nrow(info))) {
@@ -153,7 +169,9 @@ gq_download_weights = function(
 #' @param settings `"dlgi"` or `"gaitquality"`; see [gaitquality()].
 #' @param device `torch` device, e.g. `"cpu"` or `"cuda"`.  If `NULL`, `cuda`
 #' if available, else `cpu`.
-#' @param download download missing weights.
+#' @param download download missing weights.  By default only in an
+#' interactive session, where [gq_download_weights()] asks first; in a
+#' script, download them yourself or pass `download = TRUE`.
 #' @param verbose print progress messages.
 #'
 #' @return A Python `dict` of models, to pass to [gaitquality()] as
@@ -164,7 +182,7 @@ gq_load_models = function(
     cadence_max_mu = NULL,
     settings = c("dlgi", "gaitquality"),
     device = NULL,
-    download = TRUE,
+    download = interactive(),
     verbose = TRUE
 ) {
   settings = match.arg(settings)
@@ -185,8 +203,10 @@ gq_load_models = function(
            paste(names(paths)[is.na(paths)], collapse = ", "),
            "; run gq_download_weights()", call. = FALSE)
     }
+    # Only now is anything actually fetched; gq_download_weights() asks.
     if (verbose) message("Downloading ElderNet weights to ", weights_dir)
     gq_download_weights(weights_dir, models = names(paths)[is.na(paths)])
+    paths = gq_weight_paths(weights_dir)
   }
   gq = gq_pipeline(convert = FALSE)
   gq$load_models(
