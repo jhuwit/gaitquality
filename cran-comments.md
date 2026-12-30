@@ -24,7 +24,11 @@ licensed and contains only:
 * a 13-minute excerpt of the Mobilise-D TVS dataset, under CC BY 4.0.
 
 The restricted components are installed or downloaded at run time, and only
-after the user accepts those terms with `gaitquality_accept_license()`.
+after the user accepts those terms with `gaitquality_accept_license()`.  The
+`gait-quality` Python package is not on PyPI, so it is installed with `pip`
+from a tagged GitHub release (`yonbrand/gait-quality@v0.1.0`); the pin is in
+`gq_gait_quality_spec()` and is overridable by option or environment
+variable.
 `LICENSE.note` reproduces every third-party licence in full, and the upstream
 copyright holders are credited in `Authors@R`.
 

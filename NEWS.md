@@ -1,3 +1,14 @@
+# gaitquality 0.3.1
+
+* `gq_gait_quality_spec()` now points at the `v0.1.0` tag of
+  <https://github.com/yonbrand/gait-quality>, instead of a commit of the
+  `jhuwit` fork.  The packaging fixes the fork carried are upstream as of
+  that tag, so there is no longer a fork in the install path, and a tag is a
+  steadier thing to pin than a commit.
+* The three upstream fixes listed under 0.3.0 below are merged into
+  <https://github.com/yonbrand/gait-quality> and are in `v0.1.0`, along with
+  the packaging changes that make a non-editable install work.
+
 # gaitquality 0.3.0
 
 ## Licensing and distribution

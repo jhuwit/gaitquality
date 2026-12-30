@@ -1,6 +1,6 @@
 Package: gaitquality
 Title: Daily-Living Gait Quality and the Daily-Living Gait Index from Wrist Accelerometry
-Version: 0.3.0
+Version: 0.3.1
 Authors@R: c(
     person(given = "John",
            family = "Muschelli",

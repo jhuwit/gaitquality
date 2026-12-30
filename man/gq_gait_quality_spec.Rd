@@ -12,12 +12,8 @@ A length-one character vector: a pip requirement specifier.
 \description{
 The pip requirement for \code{gait-quality}, the Python package holding the
 ElderNet model architecture, strict checkpoint loading, preprocessing and
-gait detection.  It is pinned to a commit of
-\url{https://github.com/jhuwit/gait-quality}, a fork of
-\url{https://github.com/yonbrand/gait-quality} that differs only in packaging:
-upstream declares the \code{gait_quality} and \code{pipelines} packages but not the
-top-level \code{models} and \code{regularity} modules they import, so a
-non-editable install cannot build a model.
+gait detection.  It is pinned to the \code{v0.1.0} tag of
+\url{https://github.com/yonbrand/gait-quality}.
 }
 \details{
 \code{gait-quality} is under the University of Oxford Academic Use Licence and
