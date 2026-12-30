@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,15 @@
       <small>Source: <a href="https://github.com/jhuwit/gaitquality/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.1" id="gaitquality-031">gaitquality 0.3.1<a class="anchor" aria-label="anchor" href="#gaitquality-031"></a></h2>
+<ul><li>
+<code><a href="../reference/gq_gait_quality_spec.html">gq_gait_quality_spec()</a></code> now points at the <code>v0.1.0</code> tag of <a href="https://github.com/yonbrand/gait-quality" class="external-link uri">https://github.com/yonbrand/gait-quality</a>, instead of a commit of the <code>jhuwit</code> fork. The packaging fixes the fork carried are upstream as of that tag, so there is no longer a fork in the install path, and a tag is a steadier thing to pin than a commit.</li>
+<li>The three upstream fixes listed under 0.3.0 below are merged into <a href="https://github.com/yonbrand/gait-quality" class="external-link uri">https://github.com/yonbrand/gait-quality</a> and are in <code>v0.1.0</code>, along with the packaging changes that make a non-editable install work.</li>
+<li>Acceptance of the Academic Use Licence is now recorded in the new <code><a href="../reference/gq_weight_info.html">gq_config_dir()</a></code> (<code>tools::R_user_dir("gaitquality", "config")</code>) instead of among the weights in <code><a href="../reference/gq_weight_info.html">gq_weights_dir()</a></code>, so clearing the 260 MB cache no longer silently withdraws it. A marker written by an earlier version is still honoured, so nobody is asked twice.</li>
+<li>
+<code><a href="../reference/gq_pipeline.html">gq_pipeline()</a></code> registers its <code><a href="https://rdrr.io/r/base/on.exit.html" class="external-link">on.exit()</a></code> handler before setting <code>sys.dont_write_bytecode</code>, closing the window in which an interrupt could leave bytecode writing disabled for the rest of the session.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="gaitquality-030">gaitquality 0.3.0<a class="anchor" aria-label="anchor" href="#gaitquality-030"></a></h2>
 <div class="section level3">

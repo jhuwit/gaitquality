@@ -53,13 +53,12 @@ When loaded, `gaitquality` declares its Python requirements with
 and `reticulate` installs them with `uv` the first time. Only what
 prediction needs is installed: `actipy`, `torch`, `numpy`, `pandas`,
 `scipy`, `diptest` and `gait-quality` (none of the training stack).
-`gait-quality` is not on PyPI; it is installed from a pinned commit of
-[jhuwit/gait-quality](https://github.com/jhuwit/gait-quality), a fork of
-[yonbrand/gait-quality](https://github.com/yonbrand/gait-quality) that
-differs only in packaging, and is added to the requirements only once
-the licence has been accepted. Reading device files needs Java. On Intel
-Macs, `torch>=2.2,<2.3`, `numpy<2` and Python `<3.13` are requested, as
-no newer `torch` is built for them; see
+`gait-quality` is not on PyPI; it is installed from the `v0.1.0` tag of
+[yonbrand/gait-quality](https://github.com/yonbrand/gait-quality), and
+is added to the requirements only once the licence has been accepted.
+Reading device files needs Java. On Intel Macs, `torch>=2.2,<2.3`,
+`numpy<2` and Python `<3.13` are requested, as no newer `torch` is built
+for them; see
 [`?py_require_gaitquality`](https://jhuwit.github.io/gaitquality/reference/py_require_gaitquality.md)
 to override any requirement.
 
@@ -394,6 +393,7 @@ See [CITATION.md](https://jhuwit.github.io/gaitquality/CITATION.md).
 
 - [`gq_weight_info()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md)
   [`gq_weights_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md)
+  [`gq_config_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md)
   : ElderNet Model Weights
 
 - [`py_gaitquality()`](https://jhuwit.github.io/gaitquality/reference/py_gaitquality.md)

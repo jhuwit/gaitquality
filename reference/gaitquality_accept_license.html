@@ -15,7 +15,7 @@ non-commercial research only.  Neither is distributed with this package."></head
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,9 +51,9 @@ non-commercial research only.  Neither is distributed with this package.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">gaitquality_accept_license</span><span class="op">(</span>accept <span class="op">=</span> <span class="cn">NA</span>, weights_dir <span class="op">=</span> <span class="fu"><a href="gq_weight_info.html">gq_weights_dir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">gaitquality_accept_license</span><span class="op">(</span>accept <span class="op">=</span> <span class="cn">NA</span>, dir <span class="op">=</span> <span class="fu"><a href="gq_weight_info.html">gq_config_dir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">gq_license_accepted</span><span class="op">(</span>weights_dir <span class="op">=</span> <span class="fu"><a href="gq_weight_info.html">gq_weights_dir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">gq_license_accepted</span><span class="op">(</span>dir <span class="op">=</span> <span class="fu"><a href="gq_weight_info.html">gq_config_dir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -66,9 +66,9 @@ acceptance, or <code>NA</code> (the default) to be asked, which needs an interac
 session.</p></dd>
 
 
-<dt id="arg-weights-dir">weights_dir<a class="anchor" aria-label="anchor" href="#arg-weights-dir"></a></dt>
+<dt id="arg-dir">dir<a class="anchor" aria-label="anchor" href="#arg-dir"></a></dt>
 <dd><p>directory the acceptance is recorded in; see
-<code><a href="gq_weight_info.html">gq_weights_dir()</a></code>.</p></dd>
+<code><a href="gq_weight_info.html">gq_config_dir()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -83,11 +83,14 @@ asking anything.</p>
 <code>gaitquality</code> will not download the weights and will not add
 <code>gait-quality</code> to the Python requirements; in an interactive session it
 asks the first time it needs them.</p>
-<p>Acceptance is recorded as a file in <code><a href="gq_weight_info.html">gq_weights_dir()</a></code>, so it is
-remembered between sessions.  In a script or on a cluster, set the
+<p>Acceptance is recorded as a file in <code><a href="gq_weight_info.html">gq_config_dir()</a></code>, so it is
+remembered between sessions.  It is kept there rather than in
+<code><a href="gq_weight_info.html">gq_weights_dir()</a></code> so that clearing the 260 MB weights cache does not
+silently withdraw it; a marker left in the weights directory by version
+0.3.1 or earlier is still honoured.  In a script or on a cluster, set the
 environment variable <code>GAITQUALITY_ACCEPT_LICENSE=true</code> (or the option
-<code>gaitquality.accept_license = TRUE</code>) instead, which needs no writable
-cache.</p>
+<code>gaitquality.accept_license = TRUE</code>) instead, which needs nothing
+writable at all.</p>
     </div>
 
     <div class="section level2">

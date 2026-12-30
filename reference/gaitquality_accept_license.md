@@ -12,9 +12,9 @@ package.
 ## Usage
 
 ``` r
-gaitquality_accept_license(accept = NA, weights_dir = gq_weights_dir())
+gaitquality_accept_license(accept = NA, dir = gq_config_dir())
 
-gq_license_accepted(weights_dir = gq_weights_dir())
+gq_license_accepted(dir = gq_config_dir())
 ```
 
 ## Arguments
@@ -24,10 +24,10 @@ gq_license_accepted(weights_dir = gq_weights_dir())
   `TRUE` to accept, `FALSE` to withdraw a previous acceptance, or `NA`
   (the default) to be asked, which needs an interactive session.
 
-- weights_dir:
+- dir:
 
   directory the acceptance is recorded in; see
-  [`gq_weights_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md).
+  [`gq_config_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md).
 
 ## Value
 
@@ -43,11 +43,15 @@ Call this once to record that you accept those terms. Until you do,
 asks the first time it needs them.
 
 Acceptance is recorded as a file in
-[`gq_weights_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md),
-so it is remembered between sessions. In a script or on a cluster, set
-the environment variable `GAITQUALITY_ACCEPT_LICENSE=true` (or the
-option `gaitquality.accept_license = TRUE`) instead, which needs no
-writable cache.
+[`gq_config_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md),
+so it is remembered between sessions. It is kept there rather than in
+[`gq_weights_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md)
+so that clearing the 260 MB weights cache does not silently withdraw it;
+a marker left in the weights directory by version 0.3.1 or earlier is
+still honoured. In a script or on a cluster, set the environment
+variable `GAITQUALITY_ACCEPT_LICENSE=true` (or the option
+`gaitquality.accept_license = TRUE`) instead, which needs nothing
+writable at all.
 
 ## Examples
 

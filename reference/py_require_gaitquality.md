@@ -78,5 +78,5 @@ gaitquality_python_packages()
 gaitquality_python_version()
 #> [1] ">=3.10"
 gq_gait_quality_spec()
-#> [1] "gait-quality @ git+https://github.com/jhuwit/gait-quality@381d6518804f7975affb306e4cbd78504e4ccf35"
+#> [1] "gait-quality @ git+https://github.com/yonbrand/gait-quality@v0.1.0"
 ```

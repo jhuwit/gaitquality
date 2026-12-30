@@ -17,7 +17,7 @@ MB."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,9 @@ MB.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">gq_weight_info</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">gq_weights_dir</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">gq_weights_dir</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">gq_config_dir</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -65,7 +67,13 @@ MB.</p>
 file name, MD5 sum, size and download URL of each model.
 <code>gq_weights_dir</code> returns the directory the weights are stored in: the
 option <code>gaitquality.weights_dir</code>, else the environment variable
-<code>GAITQUALITY_WEIGHTS_DIR</code>, else <code>tools::R_user_dir("gaitquality", "cache")</code>.</p>
+<code>GAITQUALITY_WEIGHTS_DIR</code>, else <code>tools::R_user_dir("gaitquality", "cache")</code>.  <code>gq_config_dir</code> returns where settings that are not a cache
+are kept – at present only the record that you accepted the Academic Use
+Licence, see <code><a href="gaitquality_accept_license.html">gaitquality_accept_license()</a></code>: the option
+<code>gaitquality.config_dir</code>, else <code>GAITQUALITY_CONFIG_DIR</code>, else
+<code>tools::R_user_dir("gaitquality", "config")</code>.  The two are deliberately
+separate, so that clearing the 260 MB cache does not also discard your
+acceptance of the licence.</p>
     </div>
 
     <div class="section level2">
@@ -80,6 +88,8 @@ option <code>gaitquality.weights_dir</code>, else the environment variable
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6     regularity     regularity_model.pt</span>
 <span class="r-in"><span><span class="fu">gq_weights_dir</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/home/runner/.cache/R/gaitquality"</span>
+<span class="r-in"><span><span class="fu">gq_config_dir</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/home/runner/.config/R/gaitquality"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

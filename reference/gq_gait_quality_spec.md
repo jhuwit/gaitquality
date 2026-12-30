@@ -2,12 +2,8 @@
 
 The pip requirement for `gait-quality`, the Python package holding the
 ElderNet model architecture, strict checkpoint loading, preprocessing
-and gait detection. It is pinned to a commit of
-<https://github.com/jhuwit/gait-quality>, a fork of
-<https://github.com/yonbrand/gait-quality> that differs only in
-packaging: upstream declares the `gait_quality` and `pipelines` packages
-but not the top-level `models` and `regularity` modules they import, so
-a non-editable install cannot build a model.
+and gait detection. It is pinned to the `v0.1.0` tag of
+<https://github.com/yonbrand/gait-quality>.
 
 ## Usage
 
@@ -34,5 +30,5 @@ own checkout.
 
 ``` r
 gq_gait_quality_spec()
-#> [1] "gait-quality @ git+https://github.com/jhuwit/gait-quality@381d6518804f7975affb306e4cbd78504e4ccf35"
+#> [1] "gait-quality @ git+https://github.com/yonbrand/gait-quality@v0.1.0"
 ```

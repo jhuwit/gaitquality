@@ -58,6 +58,7 @@
 
 - [`gq_weight_info()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md)
   [`gq_weights_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md)
+  [`gq_config_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md)
   : ElderNet Model Weights
 
 - [`py_gaitquality()`](https://jhuwit.github.io/gaitquality/reference/py_gaitquality.md)
