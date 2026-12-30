@@ -185,8 +185,10 @@ gaitquality_versions = function() {
 gq_pipeline = function(convert = FALSE) {
   sys = reticulate::import("sys", convert = TRUE)
   old = sys$dont_write_bytecode
-  sys$dont_write_bytecode = TRUE
+  # Registered before the flag is set: on.exit runs on error and on
+  # interrupt, but only for a handler that is already in place.
   on.exit(try(sys$dont_write_bytecode <- old, silent = TRUE), add = TRUE)
+  sys$dont_write_bytecode = TRUE
   reticulate::import_from_path(
     "gaitquality_pipeline",
     path = system.file("python", package = "gaitquality", mustWork = TRUE),

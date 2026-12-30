@@ -8,6 +8,14 @@
 * The three upstream fixes listed under 0.3.0 below are merged into
   <https://github.com/yonbrand/gait-quality> and are in `v0.1.0`, along with
   the packaging changes that make a non-editable install work.
+* Acceptance of the Academic Use Licence is now recorded in the new
+  `gq_config_dir()` (`tools::R_user_dir("gaitquality", "config")`) instead of
+  among the weights in `gq_weights_dir()`, so clearing the 260 MB cache no
+  longer silently withdraws it.  A marker written by an earlier version is
+  still honoured, so nobody is asked twice.
+* `gq_pipeline()` registers its `on.exit()` handler before setting
+  `sys.dont_write_bytecode`, closing the window in which an interrupt could
+  leave bytecode writing disabled for the rest of the session.
 
 # gaitquality 0.3.0
 

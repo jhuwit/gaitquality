@@ -12,11 +12,18 @@
 #' `gq_weights_dir` returns the directory the weights are stored in: the
 #' option `gaitquality.weights_dir`, else the environment variable
 #' `GAITQUALITY_WEIGHTS_DIR`, else `tools::R_user_dir("gaitquality",
-#' "cache")`.
+#' "cache")`.  `gq_config_dir` returns where settings that are not a cache
+#' are kept -- at present only the record that you accepted the Academic Use
+#' Licence, see [gaitquality_accept_license()]: the option
+#' `gaitquality.config_dir`, else `GAITQUALITY_CONFIG_DIR`, else
+#' `tools::R_user_dir("gaitquality", "config")`.  The two are deliberately
+#' separate, so that clearing the 260 MB cache does not also discard your
+#' acceptance of the licence.
 #' @export
 #' @examples
 #' gq_weight_info()[, c("model", "file")]
 #' gq_weights_dir()
+#' gq_config_dir()
 gq_weight_info = function() {
   base = paste0("https://github.com/", gq_release_repo(), "/releases/download/",
                 gq_release_tag(), "/")
@@ -57,6 +64,19 @@ gq_weights_dir = function() {
   }
   if (!nzchar(dir[1])) {
     dir = tools::R_user_dir("gaitquality", which = "cache")
+  }
+  dir[1]
+}
+
+#' @export
+#' @rdname gq_weight_info
+gq_config_dir = function() {
+  dir = getOption("gaitquality.config_dir")
+  if (is.null(dir) || !nzchar(dir[1])) {
+    dir = Sys.getenv("GAITQUALITY_CONFIG_DIR", unset = "")
+  }
+  if (!nzchar(dir[1])) {
+    dir = tools::R_user_dir("gaitquality", which = "config")
   }
   dir[1]
 }
@@ -114,7 +134,7 @@ gq_download_weights = function(
     file.exists(p) && identical(unname(tools::md5sum(p)), info$md5[i])
   }, logical(1)), , drop = FALSE]
   if (nrow(missing)) {
-    gq_require_license("the ElderNet weights", weights_dir)
+    gq_require_license("the ElderNet weights")
     if (isTRUE(ask) &&
         !gq_confirm_download(sum(missing$size) / 1e6, weights_dir,
                              paste(nrow(missing), "ElderNet model weights"))) {

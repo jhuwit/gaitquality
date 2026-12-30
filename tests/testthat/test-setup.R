@@ -98,7 +98,9 @@ test_that("gq_download_weights reports download failures", {
 test_that("the Academic Use Licence gates every download", {
   d = withr::local_tempdir()
   withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
-  withr::local_options(gaitquality.accept_license = NULL)
+  withr::local_options(gaitquality.accept_license = NULL,
+                       gaitquality.config_dir = d,
+                       gaitquality.weights_dir = d)
   expect_false(gq_license_accepted(d))
   # nothing restricted is fetched without acceptance
   expect_error(gq_download_weights(d, models = "cadence", ask = FALSE),
@@ -107,12 +109,12 @@ test_that("the Academic Use Licence gates every download", {
   expect_false(any(grepl("gait-quality",
                          gaitquality_python_packages(gait_quality = FALSE))))
   # accepting is recorded, and remembered
-  suppressMessages(gaitquality_accept_license(TRUE, weights_dir = d))
+  suppressMessages(gaitquality_accept_license(TRUE, dir = d))
   expect_true(gq_license_accepted(d))
   expect_true(any(grepl("gait-quality",
                         gaitquality_python_packages(gait_quality = TRUE))))
   # and can be withdrawn
-  expect_message(gaitquality_accept_license(FALSE, weights_dir = d),
+  expect_message(gaitquality_accept_license(FALSE, dir = d),
                  "Not accepted")
   expect_false(gq_license_accepted(d))
   # the environment variable overrides the marker either way
@@ -120,9 +122,38 @@ test_that("the Academic Use Licence gates every download", {
   expect_true(gq_license_accepted(d))
 })
 
+test_that("acceptance outlives the weights cache", {
+  cfg = withr::local_tempdir()
+  cache = withr::local_tempdir()
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = NULL,
+                       gaitquality.config_dir = cfg,
+                       gaitquality.weights_dir = cache)
+  suppressMessages(gaitquality_accept_license(TRUE))
+  # recorded with the settings, not among the 260 MB of weights
+  expect_true(file.exists(file.path(cfg, "ACADEMIC-USE-LICENCE-ACCEPTED")))
+  expect_false(file.exists(file.path(cache, "ACADEMIC-USE-LICENCE-ACCEPTED")))
+  unlink(cache, recursive = TRUE)
+  expect_true(gq_license_accepted())
+})
+
+test_that("a marker left in the weights cache by an older version still counts", {
+  cfg = withr::local_tempdir()
+  cache = withr::local_tempdir()
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = NULL,
+                       gaitquality.config_dir = cfg,
+                       gaitquality.weights_dir = cache)
+  expect_false(gq_license_accepted())
+  writeLines("accepted", file.path(cache, "ACADEMIC-USE-LICENCE-ACCEPTED"))
+  expect_true(gq_license_accepted())
+  # but naming a directory asks about that directory alone
+  expect_false(gq_license_accepted(withr::local_tempdir()))
+})
+
 test_that("accepting non-interactively needs an explicit answer", {
   withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
-  expect_error(gaitquality_accept_license(NA, weights_dir = withr::local_tempdir()),
+  expect_error(gaitquality_accept_license(NA, dir = withr::local_tempdir()),
                "interactive")
 })
 

@@ -10,8 +10,8 @@ gq_license_url = function() {
   "https://github.com/OxWearables/ssl-wearables/blob/main/LICENSE.md"
 }
 
-gq_license_marker = function(weights_dir = gq_weights_dir()) {
-  file.path(weights_dir, "ACADEMIC-USE-LICENCE-ACCEPTED")
+gq_license_marker = function(dir = gq_config_dir()) {
+  file.path(dir, "ACADEMIC-USE-LICENCE-ACCEPTED")
 }
 
 gq_license_text = function() {
@@ -44,17 +44,20 @@ gq_license_text = function() {
 #' asks the first time it needs them.
 #'
 #' @details
-#' Acceptance is recorded as a file in [gq_weights_dir()], so it is
-#' remembered between sessions.  In a script or on a cluster, set the
+#' Acceptance is recorded as a file in [gq_config_dir()], so it is
+#' remembered between sessions.  It is kept there rather than in
+#' [gq_weights_dir()] so that clearing the 260 MB weights cache does not
+#' silently withdraw it; a marker left in the weights directory by version
+#' 0.3.1 or earlier is still honoured.  In a script or on a cluster, set the
 #' environment variable `GAITQUALITY_ACCEPT_LICENSE=true` (or the option
-#' `gaitquality.accept_license = TRUE`) instead, which needs no writable
-#' cache.
+#' `gaitquality.accept_license = TRUE`) instead, which needs nothing
+#' writable at all.
 #'
 #' @param accept `TRUE` to accept, `FALSE` to withdraw a previous
 #' acceptance, or `NA` (the default) to be asked, which needs an interactive
 #' session.
-#' @param weights_dir directory the acceptance is recorded in; see
-#' [gq_weights_dir()].
+#' @param dir directory the acceptance is recorded in; see
+#' [gq_config_dir()].
 #'
 #' @return `gaitquality_accept_license()` returns, invisibly, whether the
 #' licence is accepted.  `gq_license_accepted()` returns the same without
@@ -62,9 +65,9 @@ gq_license_text = function() {
 #' @export
 #' @examples
 #' gq_license_accepted()
-gaitquality_accept_license = function(accept = NA, weights_dir = gq_weights_dir()) {
+gaitquality_accept_license = function(accept = NA, dir = gq_config_dir()) {
   assertthat::assert_that(assertthat::is.flag(accept),
-                          assertthat::is.string(weights_dir))
+                          assertthat::is.string(dir))
   if (is.na(accept)) {
     if (!interactive()) {
       stop("gaitquality_accept_license() needs an interactive session to ask. ",
@@ -77,14 +80,14 @@ gaitquality_accept_license = function(accept = NA, weights_dir = gq_weights_dir(
                       title = "Do you accept these terms?")
     accept = identical(ans, 1L)
   }
-  marker = gq_license_marker(weights_dir)
+  marker = gq_license_marker(dir)
   if (!accept) {
-    unlink(marker)
+    unlink(c(marker, gq_license_marker(gq_weights_dir())))
     message("Not accepted. gaitquality will not download the ElderNet ",
             "weights or the gait-quality Python package.")
     return(invisible(FALSE))
   }
-  dir.create(weights_dir, showWarnings = FALSE, recursive = TRUE)
+  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   ok = tryCatch({
     writeLines(c("University of Oxford Academic Use Licence accepted",
                  paste("date:", format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")),
@@ -92,7 +95,7 @@ gaitquality_accept_license = function(accept = NA, weights_dir = gq_weights_dir(
     TRUE
   }, error = function(e) FALSE)
   if (!ok) {
-    warning("Could not record the acceptance in ", weights_dir,
+    warning("Could not record the acceptance in ", dir,
             "; set GAITQUALITY_ACCEPT_LICENSE=true instead.", call. = FALSE)
   }
   # Python may not have started yet, in which case the requirement can still
@@ -110,21 +113,26 @@ gaitquality_accept_license = function(accept = NA, weights_dir = gq_weights_dir(
 
 #' @export
 #' @rdname gaitquality_accept_license
-gq_license_accepted = function(weights_dir = gq_weights_dir()) {
+gq_license_accepted = function(dir = gq_config_dir()) {
   opt = getOption("gaitquality.accept_license")
   if (isTRUE(opt)) return(TRUE)
   if (isFALSE(opt)) return(FALSE)
   env = tolower(Sys.getenv("GAITQUALITY_ACCEPT_LICENSE", unset = ""))
   if (env %in% c("true", "yes", "1")) return(TRUE)
   if (env %in% c("false", "no", "0")) return(FALSE)
-  file.exists(gq_license_marker(weights_dir))
+  if (file.exists(gq_license_marker(dir))) return(TRUE)
+  # Up to 0.3.1 the marker was written into the weights cache. Honour one
+  # left there, but only when asked about the default location, so that a
+  # caller naming a directory gets an answer about that directory alone.
+  identical(dir, gq_config_dir()) &&
+    file.exists(gq_license_marker(gq_weights_dir()))
 }
 
 # Make sure the licence has been accepted before anything restricted is
 # fetched. Asks in an interactive session, errors otherwise.
 gq_require_license = function(what = "the ElderNet components",
-                              weights_dir = gq_weights_dir()) {
-  if (gq_license_accepted(weights_dir)) {
+                              dir = gq_config_dir()) {
+  if (gq_license_accepted(dir)) {
     return(invisible(TRUE))
   }
   if (!interactive()) {
@@ -134,7 +142,7 @@ gq_require_license = function(what = "the ElderNet components",
          "variable GAITQUALITY_ACCEPT_LICENSE=true. Terms: ",
          gq_license_url(), call. = FALSE)
   }
-  accepted = gaitquality_accept_license(accept = NA, weights_dir = weights_dir)
+  accepted = gaitquality_accept_license(accept = NA, dir = dir)
   if (!isTRUE(accepted)) {
     stop("The Academic Use Licence was not accepted, so ", what,
          " will not be downloaded.", call. = FALSE)

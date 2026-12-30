@@ -5,17 +5,17 @@
 \alias{gq_license_accepted}
 \title{Accept the Academic Use Licence of the ElderNet Components}
 \usage{
-gaitquality_accept_license(accept = NA, weights_dir = gq_weights_dir())
+gaitquality_accept_license(accept = NA, dir = gq_config_dir())
 
-gq_license_accepted(weights_dir = gq_weights_dir())
+gq_license_accepted(dir = gq_config_dir())
 }
 \arguments{
 \item{accept}{\code{TRUE} to accept, \code{FALSE} to withdraw a previous
 acceptance, or \code{NA} (the default) to be asked, which needs an interactive
 session.}
 
-\item{weights_dir}{directory the acceptance is recorded in; see
-\code{\link[=gq_weights_dir]{gq_weights_dir()}}.}
+\item{dir}{directory the acceptance is recorded in; see
+\code{\link[=gq_config_dir]{gq_config_dir()}}.}
 }
 \value{
 \code{gaitquality_accept_license()} returns, invisibly, whether the
@@ -35,11 +35,14 @@ Call this once to record that you accept those terms.  Until you do,
 \code{gait-quality} to the Python requirements; in an interactive session it
 asks the first time it needs them.
 
-Acceptance is recorded as a file in \code{\link[=gq_weights_dir]{gq_weights_dir()}}, so it is
-remembered between sessions.  In a script or on a cluster, set the
+Acceptance is recorded as a file in \code{\link[=gq_config_dir]{gq_config_dir()}}, so it is
+remembered between sessions.  It is kept there rather than in
+\code{\link[=gq_weights_dir]{gq_weights_dir()}} so that clearing the 260 MB weights cache does not
+silently withdraw it; a marker left in the weights directory by version
+0.3.1 or earlier is still honoured.  In a script or on a cluster, set the
 environment variable \code{GAITQUALITY_ACCEPT_LICENSE=true} (or the option
-\code{gaitquality.accept_license = TRUE}) instead, which needs no writable
-cache.
+\code{gaitquality.accept_license = TRUE}) instead, which needs nothing
+writable at all.
 }
 \examples{
 gq_license_accepted()

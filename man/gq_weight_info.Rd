@@ -3,18 +3,27 @@
 \name{gq_weight_info}
 \alias{gq_weight_info}
 \alias{gq_weights_dir}
+\alias{gq_config_dir}
 \title{ElderNet Model Weights}
 \usage{
 gq_weight_info()
 
 gq_weights_dir()
+
+gq_config_dir()
 }
 \value{
 \code{gq_weight_info} returns a \code{data.frame} with the model name,
 file name, MD5 sum, size and download URL of each model.
 \code{gq_weights_dir} returns the directory the weights are stored in: the
 option \code{gaitquality.weights_dir}, else the environment variable
-\code{GAITQUALITY_WEIGHTS_DIR}, else \code{tools::R_user_dir("gaitquality", "cache")}.
+\code{GAITQUALITY_WEIGHTS_DIR}, else \code{tools::R_user_dir("gaitquality", "cache")}.  \code{gq_config_dir} returns where settings that are not a cache
+are kept -- at present only the record that you accepted the Academic Use
+Licence, see \code{\link[=gaitquality_accept_license]{gaitquality_accept_license()}}: the option
+\code{gaitquality.config_dir}, else \code{GAITQUALITY_CONFIG_DIR}, else
+\code{tools::R_user_dir("gaitquality", "config")}.  The two are deliberately
+separate, so that clearing the 260 MB cache does not also discard your
+acceptance of the licence.
 }
 \description{
 The six ElderNet models (gait detection, step count, gait speed, cadence,
@@ -27,4 +36,5 @@ MB.
 \examples{
 gq_weight_info()[, c("model", "file")]
 gq_weights_dir()
+gq_config_dir()
 }
