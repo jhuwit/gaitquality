@@ -22,6 +22,17 @@ modules.
 \description{
 Check the Python Modules for \code{gaitquality}
 }
+\details{
+These are not cheap predicates.  Asking whether the modules are available
+starts Python, and on a machine where \code{reticulate} has not yet provisioned
+an environment that means downloading \code{uv}, a Python interpreter and the
+whole requirement list -- several hundred MB -- without asking first.  That
+is \code{reticulate}'s own cache and its own behaviour, not something this
+package writes, but it is worth knowing before calling
+\code{gaitquality_check()} in a loop or on a cluster node.  With no network it
+is slow rather than quick: about a minute and a half in one test before it
+gave up and returned \code{FALSE}.  Use \code{reticulate::py_available(initialize = FALSE)} if you want a question that costs nothing.
+}
 \examples{
 # Needs the Python stack, so it is not run on CRAN.
 if (Sys.getenv("NOT_CRAN") == "true" && gaitquality_check()) {

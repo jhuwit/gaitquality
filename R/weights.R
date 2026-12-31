@@ -223,7 +223,10 @@ gq_load_models = function(
            paste(names(paths)[is.na(paths)], collapse = ", "),
            "; run gq_download_weights()", call. = FALSE)
     }
-    # Only now is anything actually fetched; gq_download_weights() asks.
+    # Consent first, then say what is about to happen: announcing the
+    # download before gq_download_weights() can refuse it tells the user a
+    # fetch has started that never does. It asks again, and returns at once.
+    gq_require_license("the ElderNet weights")
     if (verbose) message("Downloading ElderNet weights to ", weights_dir)
     gq_download_weights(weights_dir, models = names(paths)[is.na(paths)])
     paths = gq_weight_paths(weights_dir)

@@ -263,3 +263,14 @@ test_that("gaitquality_versions works in a fresh R session", {
                     "gait_quality"))
   expect_false(anyNA(v[c("torch", "pandas", "numpy")]))
 })
+
+test_that("no download is announced before the licence is accepted", {
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = NULL,
+                       gaitquality.config_dir = withr::local_tempdir(),
+                       gaitquality.weights_dir = withr::local_tempdir())
+  empty = withr::local_tempdir()
+  # the licence error must arrive on its own, with no "Downloading ..." first
+  expect_silent(expect_error(gq_load_models(empty, download = TRUE),
+                             "Academic Use Licence"))
+})

@@ -59,6 +59,11 @@ prompt for. Users who would rather nothing were written at all can set
 `GAITQUALITY_ACCEPT_LICENSE=true` instead, and if the marker cannot be
 written the acceptance simply holds for the session with a warning.
 
+`reticulate` provisions its own Python environment, under its own cache
+directory, the first time the Python stack is used.  That is `reticulate`'s
+write rather than this package's, and it cannot happen during a check: every
+path that would reach it is behind `skip_on_cran()` or `NOT_CRAN=true`.
+
 ## Downstream dependencies
 
 There are currently no downstream dependencies.
