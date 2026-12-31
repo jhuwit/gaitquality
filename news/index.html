@@ -43,7 +43,9 @@
 <li>
 <code>gq_load_models(download = TRUE)</code> no longer announces a download before checking that the licence has been accepted, so a refusal is no longer preceded by a message saying the fetch had started.</li>
 <li>
-<code><a href="../reference/gaitquality_setup.html">?gaitquality_check</a></code> now says what the check costs: it starts Python, and on a machine with no <code>reticulate</code> environment yet that provisions one.</li>
+<code><a href="../reference/gaitquality_setup.html">gaitquality_check()</a></code> gains an <code>initialize</code> argument. With <code>initialize = FALSE</code> it answers from the running session alone: no Python is started and nothing is provisioned. On a machine with no Python and no network, where the default took 99 seconds and left <code>reticulate</code>’s <code>uv</code> in the cache, it returned <code>FALSE</code> in under a second and wrote nothing. The default is still <code>TRUE</code>, because a <code>FALSE</code> that only means “Python has not started yet” would be a poor answer to an honest question.</li>
+<li>
+<code><a href="../reference/gaitquality_setup.html">?gaitquality_check</a></code> now says what the default costs: it starts Python, and on a machine with no <code>reticulate</code> environment yet that provisions one.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.1" id="gaitquality-031">gaitquality 0.3.1<a class="anchor" aria-label="anchor" href="#gaitquality-031"></a></h2>

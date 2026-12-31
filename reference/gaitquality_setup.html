@@ -41,11 +41,21 @@
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">have_gaitquality</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">gaitquality_check</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">gaitquality_check</span><span class="op">(</span>initialize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">gaitquality_versions</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
+
+
+<dl><dt id="arg-initialize">initialize<a class="anchor" aria-label="anchor" href="#arg-initialize"></a></dt>
+<dd><p>start Python if it is not already running.  <code>FALSE</code>
+answers from the current session alone and never provisions anything; see
+the details.</p></dd>
+
+</dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>have_gaitquality</code> and <code>gaitquality_check</code> return a logical value:
@@ -64,7 +74,15 @@ is <code>reticulate</code>'s own cache and its own behaviour, not something this
 package writes, but it is worth knowing before calling
 <code>gaitquality_check()</code> in a loop or on a cluster node.  With no network it
 is slow rather than quick: about a minute and a half in one test before it
-gave up and returned <code>FALSE</code>.  Use <code>reticulate::py_available(initialize = FALSE)</code> if you want a question that costs nothing.</p>
+gave up and returned <code>FALSE</code>.</p>
+<p>Pass <code>initialize = FALSE</code> for the cheap question instead: <em>is the stack
+usable right now</em>, answered without starting anything.  It returns <code>FALSE</code>
+whenever Python has not already started in this session, even on a machine
+where everything is installed and a single <code><a href="gaitquality.html">gaitquality()</a></code> call would have
+worked, so it is the right question for a script deciding whether to take a
+fast path, and the wrong one for deciding whether the user can use this
+package at all.  It is not the default because that <code>FALSE</code> would otherwise
+be an unhelpful answer to an honest question.</p>
     </div>
 
     <div class="section level2">

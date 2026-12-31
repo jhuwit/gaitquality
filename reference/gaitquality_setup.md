@@ -7,10 +7,17 @@ Check the Python Modules for `gaitquality`
 ``` r
 have_gaitquality()
 
-gaitquality_check()
+gaitquality_check(initialize = TRUE)
 
 gaitquality_versions()
 ```
+
+## Arguments
+
+- initialize:
+
+  start Python if it is not already running. `FALSE` answers from the
+  current session alone and never provisions anything; see the details.
 
 ## Value
 
@@ -30,9 +37,18 @@ without asking first. That is `reticulate`'s own cache and its own
 behaviour, not something this package writes, but it is worth knowing
 before calling `gaitquality_check()` in a loop or on a cluster node.
 With no network it is slow rather than quick: about a minute and a half
-in one test before it gave up and returned `FALSE`. Use
-`reticulate::py_available(initialize = FALSE)` if you want a question
-that costs nothing.
+in one test before it gave up and returned `FALSE`.
+
+Pass `initialize = FALSE` for the cheap question instead: *is the stack
+usable right now*, answered without starting anything. It returns
+`FALSE` whenever Python has not already started in this session, even on
+a machine where everything is installed and a single
+[`gaitquality()`](https://jhuwit.github.io/gaitquality/reference/gaitquality.md)
+call would have worked, so it is the right question for a script
+deciding whether to take a fast path, and the wrong one for deciding
+whether the user can use this package at all. It is not the default
+because that `FALSE` would otherwise be an unhelpful answer to an honest
+question.
 
 ## Examples
 
