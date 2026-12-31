@@ -40,6 +40,10 @@
 <li>Withdrawing acceptance from a named directory no longer deletes the marker left in the weights cache by version 0.3.1 and earlier, and withdrawing from the default location now also clears a session-only acceptance.</li>
 <li>
 <code>gaitquality_python_packages(gait_quality = TRUE)</code> warns when the Academic Use Licence has not been accepted.</li>
+<li>
+<code>gq_load_models(download = TRUE)</code> no longer announces a download before checking that the licence has been accepted, so a refusal is no longer preceded by a message saying the fetch had started.</li>
+<li>
+<code><a href="../reference/gaitquality_setup.html">?gaitquality_check</a></code> now says what the check costs: it starts Python, and on a machine with no <code>reticulate</code> environment yet that provisions one.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.1" id="gaitquality-031">gaitquality 0.3.1<a class="anchor" aria-label="anchor" href="#gaitquality-031"></a></h2>

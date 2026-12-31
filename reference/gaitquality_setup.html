@@ -54,6 +54,18 @@ whether <code>torch</code>, <code>actipy</code>, <code>pandas</code>, <code>nump
 can be imported).  <code>gaitquality_versions</code> returns the versions of these
 modules.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>These are not cheap predicates.  Asking whether the modules are available
+starts Python, and on a machine where <code>reticulate</code> has not yet provisioned
+an environment that means downloading <code>uv</code>, a Python interpreter and the
+whole requirement list – several hundred MB – without asking first.  That
+is <code>reticulate</code>'s own cache and its own behaviour, not something this
+package writes, but it is worth knowing before calling
+<code>gaitquality_check()</code> in a loop or on a cluster node.  With no network it
+is slow rather than quick: about a minute and a half in one test before it
+gave up and returned <code>FALSE</code>.  Use <code>reticulate::py_available(initialize = FALSE)</code> if you want a question that costs nothing.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

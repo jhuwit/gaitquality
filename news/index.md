@@ -17,6 +17,12 @@
   acceptance.
 - `gaitquality_python_packages(gait_quality = TRUE)` warns when the
   Academic Use Licence has not been accepted.
+- `gq_load_models(download = TRUE)` no longer announces a download
+  before checking that the licence has been accepted, so a refusal is no
+  longer preceded by a message saying the fetch had started.
+- [`?gaitquality_check`](https://jhuwit.github.io/gaitquality/reference/gaitquality_setup.md)
+  now says what the check costs: it starts Python, and on a machine with
+  no `reticulate` environment yet that provisions one.
 
 ## gaitquality 0.3.1
 
