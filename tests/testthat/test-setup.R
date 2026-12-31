@@ -151,6 +151,87 @@ test_that("a marker left in the weights cache by an older version still counts",
   expect_false(gq_license_accepted(withr::local_tempdir()))
 })
 
+test_that("an acceptance that cannot be recorded still holds for the session", {
+  # a file where a directory is needed, so dir.create and writeLines both fail
+  bad = tempfile()
+  file.create(bad)
+  withr::defer(unlink(bad))
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = NULL,
+                       gaitquality.config_dir = bad)
+  w = testthat::capture_warnings(
+    suppressMessages(res <- gaitquality_accept_license(TRUE, dir = bad)))
+  expect_true(any(grepl("session only", w)))
+  # what it returns and what it reports agree
+  expect_true(res)
+  expect_true(gq_license_accepted())
+  expect_true(any(grepl("gait-quality", gaitquality_python_packages())))
+})
+
+test_that("withdrawing from a named directory leaves the default alone", {
+  cfg = withr::local_tempdir()
+  cache = withr::local_tempdir()
+  other = withr::local_tempdir()
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = NULL,
+                       gaitquality.config_dir = cfg,
+                       gaitquality.weights_dir = cache)
+  suppressMessages(gaitquality_accept_license(TRUE))
+  legacy = file.path(cache, "ACADEMIC-USE-LICENCE-ACCEPTED")
+  writeLines("accepted", legacy)
+  # withdrawing from an unrelated directory touches neither
+  suppressMessages(gaitquality_accept_license(FALSE, dir = other))
+  expect_true(gq_license_accepted())
+  expect_true(file.exists(legacy))
+  # withdrawing from the default clears it and the legacy marker together
+  suppressMessages(gaitquality_accept_license(FALSE))
+  expect_false(gq_license_accepted())
+  expect_false(file.exists(legacy))
+})
+
+test_that("withdrawing clears a session-only acceptance", {
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = TRUE,
+                       gaitquality.config_dir = withr::local_tempdir(),
+                       gaitquality.weights_dir = withr::local_tempdir())
+  expect_true(gq_license_accepted())
+  suppressMessages(gaitquality_accept_license(FALSE))
+  expect_false(gq_license_accepted())
+})
+
+test_that("listing gait-quality without acceptance warns", {
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = NULL,
+                       gaitquality.config_dir = withr::local_tempdir(),
+                       gaitquality.weights_dir = withr::local_tempdir())
+  expect_false(gq_license_accepted())
+  expect_warning(pkgs <- gaitquality_python_packages(gait_quality = TRUE),
+                 "has not been accepted")
+  expect_true(any(grepl("gait-quality", pkgs)))
+  # the default and an explicit FALSE say nothing
+  expect_silent(gaitquality_python_packages())
+  expect_silent(gaitquality_python_packages(gait_quality = FALSE))
+})
+
+test_that("accepting after Python has started does not just ask for a restart", {
+  skip_if_not_installed("testthat", "3.2.0")
+  cfg = withr::local_tempdir()
+  withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
+  withr::local_options(gaitquality.accept_license = NULL,
+                       gaitquality.config_dir = cfg,
+                       gaitquality.weights_dir = withr::local_tempdir())
+  declared = FALSE
+  testthat::local_mocked_bindings(
+    py_available = function(...) TRUE, .package = "reticulate")
+  testthat::local_mocked_bindings(
+    py_require_gaitquality = function(...) {
+      declared <<- TRUE
+      invisible(NULL)
+    })
+  expect_message(gaitquality_accept_license(TRUE), "added on top")
+  expect_true(declared)
+})
+
 test_that("accepting non-interactively needs an explicit answer", {
   withr::local_envvar(GAITQUALITY_ACCEPT_LICENSE = "")
   expect_error(gaitquality_accept_license(NA, dir = withr::local_tempdir()),

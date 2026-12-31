@@ -39,10 +39,13 @@ Acceptance is recorded as a file in \code{\link[=gq_config_dir]{gq_config_dir()}
 remembered between sessions.  It is kept there rather than in
 \code{\link[=gq_weights_dir]{gq_weights_dir()}} so that clearing the 260 MB weights cache does not
 silently withdraw it; a marker left in the weights directory by version
-0.3.1 or earlier is still honoured.  In a script or on a cluster, set the
-environment variable \code{GAITQUALITY_ACCEPT_LICENSE=true} (or the option
+0.3.1 or earlier is still honoured.  If that file cannot be written, the
+acceptance holds for the rest of the session and you are warned.  In a
+script or on a cluster, set the environment variable
+\code{GAITQUALITY_ACCEPT_LICENSE=true} (or the option
 \code{gaitquality.accept_license = TRUE}) instead, which needs nothing
-writable at all.
+writable at all.  Withdrawing (\code{accept = FALSE}) removes the marker and
+clears the option, but cannot unset the environment variable.
 }
 \examples{
 gq_license_accepted()

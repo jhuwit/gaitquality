@@ -48,10 +48,13 @@ gq_license_text = function() {
 #' remembered between sessions.  It is kept there rather than in
 #' [gq_weights_dir()] so that clearing the 260 MB weights cache does not
 #' silently withdraw it; a marker left in the weights directory by version
-#' 0.3.1 or earlier is still honoured.  In a script or on a cluster, set the
-#' environment variable `GAITQUALITY_ACCEPT_LICENSE=true` (or the option
+#' 0.3.1 or earlier is still honoured.  If that file cannot be written, the
+#' acceptance holds for the rest of the session and you are warned.  In a
+#' script or on a cluster, set the environment variable
+#' `GAITQUALITY_ACCEPT_LICENSE=true` (or the option
 #' `gaitquality.accept_license = TRUE`) instead, which needs nothing
-#' writable at all.
+#' writable at all.  Withdrawing (`accept = FALSE`) removes the marker and
+#' clears the option, but cannot unset the environment variable.
 #'
 #' @param accept `TRUE` to accept, `FALSE` to withdraw a previous
 #' acceptance, or `NA` (the default) to be asked, which needs an interactive
@@ -81,10 +84,24 @@ gaitquality_accept_license = function(accept = NA, dir = gq_config_dir()) {
     accept = identical(ans, 1L)
   }
   marker = gq_license_marker(dir)
+  default = identical(dir, gq_config_dir())
   if (!accept) {
-    unlink(c(marker, gq_license_marker(gq_weights_dir())))
+    # Mirror gq_license_accepted(): naming a directory withdraws from that
+    # directory alone, and only the default location also clears the legacy
+    # marker that 0.3.1 and earlier left in the weights cache.
+    unlink(c(marker, if (default) gq_license_marker(gq_weights_dir())))
+    if (default && isTRUE(getOption("gaitquality.accept_license"))) {
+      # Set by this session, or by an acceptance that could not be written.
+      options(gaitquality.accept_license = NULL)
+    }
     message("Not accepted. gaitquality will not download the ElderNet ",
             "weights or the gait-quality Python package.")
+    forced = tolower(Sys.getenv("GAITQUALITY_ACCEPT_LICENSE", unset = "")) %in%
+      c("true", "yes", "1")
+    if (default && forced) {
+      message("GAITQUALITY_ACCEPT_LICENSE still says yes and takes ",
+              "precedence: unset it for this withdrawal to take effect.")
+    }
     return(invisible(FALSE))
   }
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
@@ -95,18 +112,33 @@ gaitquality_accept_license = function(accept = NA, dir = gq_config_dir()) {
     TRUE
   }, error = function(e) FALSE)
   if (!ok) {
+    # The user did accept, so say so truthfully and make it hold: an option
+    # needs nothing writable.  Without this the TRUE returned below would
+    # contradict gq_license_accepted(), and the requirement declared just
+    # after would silently leave gait-quality out.
+    options(gaitquality.accept_license = TRUE)
     warning("Could not record the acceptance in ", dir,
-            "; set GAITQUALITY_ACCEPT_LICENSE=true instead.", call. = FALSE)
+            ", so it holds for this session only.  To make it persist, set ",
+            "the environment variable GAITQUALITY_ACCEPT_LICENSE=true.",
+            call. = FALSE)
   }
-  # Python may not have started yet, in which case the requirement can still
-  # be declared for this session.
+  # reticulate allows packages to be added once Python has started -- it
+  # layers a new ephemeral environment on the running one -- so declare the
+  # requirement either way, and only mention a restart as the clean fallback.
   started = tryCatch(reticulate::py_available(initialize = FALSE),
                      error = function(e) FALSE)
+  added = tryCatch({
+    py_require_gaitquality()
+    TRUE
+  }, error = function(e) FALSE)
   if (isTRUE(started)) {
-    message("Python has already started: restart R so that gait-quality ",
-            "can be installed.")
-  } else {
-    try(py_require_gaitquality(), silent = TRUE)
+    if (added) {
+      message("Python has already started, so gait-quality was added on top ",
+              "of the running environment.  Restart R if imports misbehave.")
+    } else {
+      message("Python has already started and gait-quality could not be ",
+              "added to it: restart R so that it can be installed.")
+    }
   }
   invisible(TRUE)
 }

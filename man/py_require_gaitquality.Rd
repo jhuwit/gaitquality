@@ -23,7 +23,8 @@ gaitquality_python_version(platform = gq_platform())
 
 \item{gait_quality}{include the \code{gait-quality} requirement.  By default,
 only once its licence has been accepted; see
-\code{\link[=gaitquality_accept_license]{gaitquality_accept_license()}}.}
+\code{\link[=gaitquality_accept_license]{gaitquality_accept_license()}}.  This function installs nothing, so \code{TRUE}
+is honoured without acceptance, but it warns.}
 }
 \value{
 The result of \code{\link[reticulate:py_require]{reticulate::py_require()}}, invisibly.

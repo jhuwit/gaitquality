@@ -101,9 +101,19 @@ gq_gait_quality_ref = function() "v0.1.0"
 #' `"linux"`; by default, the platform of the running R.
 #' @param gait_quality include the `gait-quality` requirement.  By default,
 #' only once its licence has been accepted; see
-#' [gaitquality_accept_license()].
+#' [gaitquality_accept_license()].  This function installs nothing, so `TRUE`
+#' is honoured without acceptance, but it warns.
 gaitquality_python_packages = function(platform = gq_platform(),
                                        gait_quality = gq_license_accepted()) {
+  if (isTRUE(gait_quality) && !gq_license_accepted()) {
+    warning("Listing gait-quality, which is under the University of Oxford ",
+            "Academic Use Licence (academic, non-commercial research only), ",
+            "although that licence has not been accepted.  Nothing is ",
+            "installed by this call, but passing the result to ",
+            "reticulate::py_require() would install it.  See ",
+            "gaitquality_accept_license(); terms: ", gq_license_url(),
+            call. = FALSE)
+  }
   intel_mac = identical(platform, "intel_mac")
   c(
     gq_option("actipy", "actipy>=3.8.3"),
