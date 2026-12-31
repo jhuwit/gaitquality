@@ -10,6 +10,15 @@
 
 The note is the usual "New submission".
 
+## Supersedes an earlier submission
+
+Version 0.3.1 of this package was submitted on 2026-12-31.  A code review
+afterwards found that `gaitquality_accept_license()` could report success
+when it had not managed to record the acceptance, leaving the user with a
+confusing failure later on.  That is fixed here, along with three smaller
+inconsistencies in the same code.  Please consider this submission in place
+of 0.3.1; 0.3.1 should not be published.
+
 ## Notes for the CRAN team
 
 This package is an R interface to the ElderNet gait models. The models
@@ -38,10 +47,17 @@ the model weights do not run on CRAN:
 * tests are guarded by `skip_on_cran()`;
 * the two examples that need Python run only when `NOT_CRAN=true`.
 
-Nothing is written outside `tempdir()` during `R CMD check`. Outside of
-checks, the weights are cached in `tools::R_user_dir("gaitquality", "cache")`,
-and the user is asked before anything is downloaded there
-(`gq_download_weights(ask = )`, and `gq_load_models(download = interactive())`).
+Nothing is written outside `tempdir()` during `R CMD check`, and neither
+directory below is created merely by asking for its path. Outside of checks,
+the weights are cached in `tools::R_user_dir("gaitquality", "cache")`, and the
+user is asked before anything is downloaded there (`gq_download_weights(ask
+= )`, and `gq_load_models(download = interactive())`).  The one other file the
+package may write is a marker recording that the user accepted the Academic
+Use Licence, in `tools::R_user_dir("gaitquality", "config")`; it is written
+only by `gaitquality_accept_license()`, which the user calls or answers a
+prompt for. Users who would rather nothing were written at all can set
+`GAITQUALITY_ACCEPT_LICENSE=true` instead, and if the marker cannot be
+written the acceptance simply holds for the session with a warning.
 
 ## Downstream dependencies
 
