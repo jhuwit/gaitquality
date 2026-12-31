@@ -48,10 +48,12 @@ so it is remembered between sessions. It is kept there rather than in
 [`gq_weights_dir()`](https://jhuwit.github.io/gaitquality/reference/gq_weight_info.md)
 so that clearing the 260 MB weights cache does not silently withdraw it;
 a marker left in the weights directory by version 0.3.1 or earlier is
-still honoured. In a script or on a cluster, set the environment
-variable `GAITQUALITY_ACCEPT_LICENSE=true` (or the option
-`gaitquality.accept_license = TRUE`) instead, which needs nothing
-writable at all.
+still honoured. If that file cannot be written, the acceptance holds for
+the rest of the session and you are warned. In a script or on a cluster,
+set the environment variable `GAITQUALITY_ACCEPT_LICENSE=true` (or the
+option `gaitquality.accept_license = TRUE`) instead, which needs nothing
+writable at all. Withdrawing (`accept = FALSE`) removes the marker and
+clears the option, but cannot unset the environment variable.
 
 ## Examples
 

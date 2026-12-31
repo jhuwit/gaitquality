@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,15 @@
       <small>Source: <a href="https://github.com/jhuwit/gaitquality/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.2" id="gaitquality-032">gaitquality 0.3.2<a class="anchor" aria-label="anchor" href="#gaitquality-032"></a></h2>
+<ul><li>
+<code>gaitquality_accept_license(TRUE)</code> no longer reports success when the acceptance could not be written to disk. It now keeps the acceptance for the rest of the session, so that what it returns, what <code><a href="../reference/gaitquality_accept_license.html">gq_license_accepted()</a></code> reports and the Python requirements it declares all agree.</li>
+<li>Accepting the licence after Python has started now declares the <code>gait-quality</code> requirement instead of only asking for a restart; <code>reticulate</code> supports adding packages to a running ephemeral environment.</li>
+<li>Withdrawing acceptance from a named directory no longer deletes the marker left in the weights cache by version 0.3.1 and earlier, and withdrawing from the default location now also clears a session-only acceptance.</li>
+<li>
+<code>gaitquality_python_packages(gait_quality = TRUE)</code> warns when the Academic Use Licence has not been accepted.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.1" id="gaitquality-031">gaitquality 0.3.1<a class="anchor" aria-label="anchor" href="#gaitquality-031"></a></h2>
 <ul><li>

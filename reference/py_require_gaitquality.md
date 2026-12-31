@@ -37,6 +37,8 @@ gaitquality_python_version(platform = gq_platform())
   include the `gait-quality` requirement. By default, only once its
   licence has been accepted; see
   [`gaitquality_accept_license()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_accept_license.md).
+  This function installs nothing, so `TRUE` is honoured without
+  acceptance, but it warns.
 
 ## Value
 

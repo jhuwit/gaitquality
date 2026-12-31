@@ -15,7 +15,7 @@ non-commercial research only.  Neither is distributed with this package."></head
 
     <a class="navbar-brand me-2" href="../index.html">gaitquality</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,10 +87,13 @@ asks the first time it needs them.</p>
 remembered between sessions.  It is kept there rather than in
 <code><a href="gq_weight_info.html">gq_weights_dir()</a></code> so that clearing the 260 MB weights cache does not
 silently withdraw it; a marker left in the weights directory by version
-0.3.1 or earlier is still honoured.  In a script or on a cluster, set the
-environment variable <code>GAITQUALITY_ACCEPT_LICENSE=true</code> (or the option
+0.3.1 or earlier is still honoured.  If that file cannot be written, the
+acceptance holds for the rest of the session and you are warned.  In a
+script or on a cluster, set the environment variable
+<code>GAITQUALITY_ACCEPT_LICENSE=true</code> (or the option
 <code>gaitquality.accept_license = TRUE</code>) instead, which needs nothing
-writable at all.</p>
+writable at all.  Withdrawing (<code>accept = FALSE</code>) removes the marker and
+clears the option, but cannot unset the environment variable.</p>
     </div>
 
     <div class="section level2">

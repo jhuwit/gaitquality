@@ -1,5 +1,23 @@
 # Changelog
 
+## gaitquality 0.3.2
+
+- `gaitquality_accept_license(TRUE)` no longer reports success when the
+  acceptance could not be written to disk. It now keeps the acceptance
+  for the rest of the session, so that what it returns, what
+  [`gq_license_accepted()`](https://jhuwit.github.io/gaitquality/reference/gaitquality_accept_license.md)
+  reports and the Python requirements it declares all agree.
+- Accepting the licence after Python has started now declares the
+  `gait-quality` requirement instead of only asking for a restart;
+  `reticulate` supports adding packages to a running ephemeral
+  environment.
+- Withdrawing acceptance from a named directory no longer deletes the
+  marker left in the weights cache by version 0.3.1 and earlier, and
+  withdrawing from the default location now also clears a session-only
+  acceptance.
+- `gaitquality_python_packages(gait_quality = TRUE)` warns when the
+  Academic Use Licence has not been accepted.
+
 ## gaitquality 0.3.1
 
 - [`gq_gait_quality_spec()`](https://jhuwit.github.io/gaitquality/reference/gq_gait_quality_spec.md)
