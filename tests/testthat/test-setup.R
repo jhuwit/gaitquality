@@ -274,3 +274,31 @@ test_that("no download is announced before the licence is accepted", {
   expect_silent(expect_error(gq_load_models(empty, download = TRUE),
                              "Academic Use Licence"))
 })
+
+test_that("gaitquality_check(initialize = FALSE) starts nothing", {
+  skip_on_cran()
+  skip_if_not_installed("callr")
+  # a fresh session, with no Python running and none to find
+  out = callr::r(
+    function() {
+      library(gaitquality)
+      # Under R CMD check the installed package is the one under test. Under
+      # devtools::test() it may be an older install, which would otherwise be
+      # silently tested in place of the source.
+      if (!"initialize" %in% names(formals(gaitquality_check))) return(NULL)
+      t0 = Sys.time()
+      res = gaitquality_check(initialize = FALSE)
+      list(res = res,
+           secs = as.numeric(difftime(Sys.time(), t0, units = "secs")),
+           started = reticulate::py_available(initialize = FALSE))
+    },
+    env = c(callr::rcmd_safe_env(),
+            RETICULATE_PYTHON = tempfile("no-such-python")))
+  skip_if(is.null(out), "installed gaitquality predates initialize=")
+  # nothing is running, so the answer is FALSE ...
+  expect_false(out$res)
+  # ... it arrived without starting anything ...
+  expect_false(out$started)
+  # ... and without going looking, which is the whole point
+  expect_lt(out$secs, 5)
+})

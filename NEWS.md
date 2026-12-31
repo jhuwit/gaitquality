@@ -15,7 +15,14 @@
 * `gq_load_models(download = TRUE)` no longer announces a download before
   checking that the licence has been accepted, so a refusal is no longer
   preceded by a message saying the fetch had started.
-* `?gaitquality_check` now says what the check costs: it starts Python, and
+* `gaitquality_check()` gains an `initialize` argument.  With
+  `initialize = FALSE` it answers from the running session alone: no Python is
+  started and nothing is provisioned.  On a machine with no Python and no
+  network, where the default took 99 seconds and left `reticulate`'s `uv` in
+  the cache, it returned `FALSE` in under a second and wrote nothing.  The
+  default is still `TRUE`, because a `FALSE` that only means "Python has not
+  started yet" would be a poor answer to an honest question.
+* `?gaitquality_check` now says what the default costs: it starts Python, and
   on a machine with no `reticulate` environment yet that provisions one.
 
 # gaitquality 0.3.1

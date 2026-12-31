@@ -150,8 +150,16 @@ gq_modules = function() {
 #' package writes, but it is worth knowing before calling
 #' `gaitquality_check()` in a loop or on a cluster node.  With no network it
 #' is slow rather than quick: about a minute and a half in one test before it
-#' gave up and returned `FALSE`.  Use `reticulate::py_available(initialize =
-#' FALSE)` if you want a question that costs nothing.
+#' gave up and returned `FALSE`.
+#'
+#' Pass `initialize = FALSE` for the cheap question instead: *is the stack
+#' usable right now*, answered without starting anything.  It returns `FALSE`
+#' whenever Python has not already started in this session, even on a machine
+#' where everything is installed and a single `gaitquality()` call would have
+#' worked, so it is the right question for a script deciding whether to take a
+#' fast path, and the wrong one for deciding whether the user can use this
+#' package at all.  It is not the default because that `FALSE` would otherwise
+#' be an unhelpful answer to an honest question.
 #'
 #' @return `have_gaitquality` and `gaitquality_check` return a logical value:
 #' whether `torch`, `actipy`, `pandas`, `numpy`, `scipy`, `diptest` and
@@ -171,7 +179,18 @@ have_gaitquality = function() {
 
 #' @export
 #' @rdname gaitquality_setup
-gaitquality_check = function() {
+#' @param initialize start Python if it is not already running.  `FALSE`
+#' answers from the current session alone and never provisions anything; see
+#' the details.
+gaitquality_check = function(initialize = TRUE) {
+  assertthat::assert_that(assertthat::is.flag(initialize))
+  if (!isTRUE(initialize)) {
+    started = tryCatch(reticulate::py_available(initialize = FALSE),
+                       error = function(e) FALSE)
+    if (!isTRUE(started)) {
+      return(FALSE)
+    }
+  }
   ok = tryCatch(have_gaitquality(), error = function(e) FALSE)
   if (!isTRUE(ok)) {
     return(FALSE)

@@ -8,9 +8,14 @@
 \usage{
 have_gaitquality()
 
-gaitquality_check()
+gaitquality_check(initialize = TRUE)
 
 gaitquality_versions()
+}
+\arguments{
+\item{initialize}{start Python if it is not already running.  \code{FALSE}
+answers from the current session alone and never provisions anything; see
+the details.}
 }
 \value{
 \code{have_gaitquality} and \code{gaitquality_check} return a logical value:
@@ -31,7 +36,16 @@ is \code{reticulate}'s own cache and its own behaviour, not something this
 package writes, but it is worth knowing before calling
 \code{gaitquality_check()} in a loop or on a cluster node.  With no network it
 is slow rather than quick: about a minute and a half in one test before it
-gave up and returned \code{FALSE}.  Use \code{reticulate::py_available(initialize = FALSE)} if you want a question that costs nothing.
+gave up and returned \code{FALSE}.
+
+Pass \code{initialize = FALSE} for the cheap question instead: \emph{is the stack
+usable right now}, answered without starting anything.  It returns \code{FALSE}
+whenever Python has not already started in this session, even on a machine
+where everything is installed and a single \code{gaitquality()} call would have
+worked, so it is the right question for a script deciding whether to take a
+fast path, and the wrong one for deciding whether the user can use this
+package at all.  It is not the default because that \code{FALSE} would otherwise
+be an unhelpful answer to an honest question.
 }
 \examples{
 # Needs the Python stack, so it is not run on CRAN.
